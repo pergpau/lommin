@@ -30,27 +30,40 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   );
 }
 
-export default function BankSetupGuide() {
-  const { t } = useTranslation("components");
-  const { copied, copy } = useCopy();
+type CopyState = ReturnType<typeof useCopy>;
 
-  const CopyBtn = ({ text, id }: { text: string; id: string }) => (
-    <button
-      onClick={() => copy(text, id)}
-      className="ml-1.5 text-muted hover:text-accent transition-colors flex-shrink-0"
-      title={t("bankSetupGuide.copyTooltip")}
-    >
-      {copied === id ? <CheckIcon size={11} /> : <CopyIcon size={11} />}
-    </button>
-  );
-
-  const UrlRow = ({ label, value, id }: { label: string; value: string; id: string }) => (
+function UrlRow({
+  label,
+  value,
+  id,
+  copyState: { copied, copy },
+  copyTooltip,
+}: {
+  label: string;
+  value: string;
+  id: string;
+  copyState: CopyState;
+  copyTooltip: string;
+}) {
+  return (
     <div className="flex items-center justify-between py-1.5 border-b border-border last:border-0">
       <span className="text-xs text-muted w-28 flex-shrink-0">{label}</span>
       <span className="mono text-xs text-text/80 truncate">{value}</span>
-      <CopyBtn text={value} id={id} />
+      <button
+        onClick={() => copy(value, id)}
+        className="ml-1.5 text-muted hover:text-accent transition-colors flex-shrink-0"
+        title={copyTooltip}
+      >
+        {copied === id ? <CheckIcon size={11} /> : <CopyIcon size={11} />}
+      </button>
     </div>
   );
+}
+
+export default function BankSetupGuide() {
+  const { t } = useTranslation("components");
+  const copyState = useCopy();
+  const copyTooltip = t("bankSetupGuide.copyTooltip");
 
   return (
     <div className="space-y-5">
@@ -91,9 +104,27 @@ export default function BankSetupGuide() {
             <span className="mono text-xs font-semibold text-positive">Production</span>
             <span className="w-4" />
           </div>
-          <UrlRow label="Privacy policy" value={PRIVACY_URL} id="privacy" />
-          <UrlRow label="Terms of service" value={TERMS_URL} id="terms" />
-          <UrlRow label="Redirect URL" value={REDIRECT_URL} id="redirect" />
+          <UrlRow
+            label="Privacy policy"
+            value={PRIVACY_URL}
+            id="privacy"
+            copyState={copyState}
+            copyTooltip={copyTooltip}
+          />
+          <UrlRow
+            label="Terms of service"
+            value={TERMS_URL}
+            id="terms"
+            copyState={copyState}
+            copyTooltip={copyTooltip}
+          />
+          <UrlRow
+            label="Redirect URL"
+            value={REDIRECT_URL}
+            id="redirect"
+            copyState={copyState}
+            copyTooltip={copyTooltip}
+          />
         </div>
       </Step>
 
