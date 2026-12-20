@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import AccountsTab from "../components/AccountsTab";
-import MonthlyChart, { type ChartMode } from "../components/charts/MonthlyChart";
+import MonthlyChart from "../components/charts/MonthlyChart";
 import SpendingBreakdown from "../components/charts/SpendingBreakdown";
 import TransactionTable from "../components/transactions/TransactionTable";
 import Button from "../components/ui/Button";
@@ -23,11 +23,11 @@ import {
 import { DEMO_ONLY } from "../constants";
 import { useAccounts } from "../hooks/useAccounts";
 import { useAppMode } from "../hooks/useAppMode";
-import { useLabelFilter } from "../hooks/useLabelFilter";
 import { useSuccessFlash } from "../hooks/useSuccessFlash";
 import { useSwipe } from "../hooks/useSwipe";
 import { useSyncFeedback } from "../hooks/useSyncFeedback";
 import { useTransactions } from "../hooks/useTransactions";
+import { useTransactionView } from "../hooks/useTransactionView";
 import { addSaveListener, backupErrorKind, backupErrorMessage, saveBackup } from "../lib/backup";
 import {
   clearAccounts,
@@ -36,9 +36,7 @@ import {
   getEnableBankingSource,
 } from "../lib/data";
 import { detectDuplicatePairs, filterVisiblePairs } from "../lib/duplicates";
-import { countLabels } from "../lib/labels";
 import { getAllSettings, getDismissedPairs, hasSetting } from "../lib/settings";
-import { buildView, periodLabel } from "../lib/transactionView";
 
 type Tab = "categories" | "accounts" | "transactions";
 const TABS: Tab[] = ["categories", "transactions", "accounts"];
@@ -136,8 +134,6 @@ export default function Dashboard() {
 
   const BackupIcon = backupMethod === "drive" ? GoogleDriveIcon : HardDriveIcon;
   const hasLiveAccounts = accounts.some((acc) => !!getEnableBankingSource(acc));
-  const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
-  const [chartMode, setChartMode] = useState<ChartMode>("month");
   const loading = accountsLoading || txLoading;
   const [searchParams, setSearchParams] = useSearchParams();
   const paramTab = searchParams.get("tab") as Tab | null;
@@ -219,31 +215,12 @@ export default function Dashboard() {
     [setSearchParams],
   );
 
-  const labelFilter = useLabelFilter();
-  const { apply: applyLabelFilter } = labelFilter;
-  // Unfiltered: the accounts tab, the header counts and the label menu's counts.
-  const baseView = useMemo(
-    () => buildView({ accounts, transactions, mode: view }),
-    [accounts, transactions, view],
-  );
-  const labelCounts = useMemo(() => countLabels(baseView.transactions), [baseView]);
-  // Label-filtered: the chart, the category breakdown and the transaction list.
-  const txView = useMemo(() => {
-    const filtered = applyLabelFilter(transactions);
-    return filtered === transactions
-      ? baseView
-      : buildView({ accounts, transactions: filtered, mode: view });
-  }, [applyLabelFilter, baseView, accounts, transactions, view]);
-
-  const chartData = chartMode === "month" ? txView.monthly : txView.yearly;
-  const activeMonth =
-    chartData.find((m) => m.key === selectedMonth)?.key ??
-    chartData[chartData.length - 1]?.key ??
-    null;
-
-  const recent = useMemo(() => txView.transactionsIn(activeMonth), [txView, activeMonth]);
-  const breakdown = useMemo(() => txView.breakdownIn(activeMonth), [txView, activeMonth]);
-  const periodSubtitle = activeMonth ? periodLabel(activeMonth) : undefined;
+  const { base, labelFilter, chart, period } = useTransactionView({
+    accounts,
+    transactions,
+    perspective: view,
+    defaultPeriod: "latest",
+  });
 
   if (loading) {
     return <LoadingScreen />;
@@ -284,8 +261,8 @@ export default function Dashboard() {
           <h1 className="text-xl font-semibold">{t("title")}</h1>
           <p className="text-muted text-sm mt-0.5">
             {t("subtitle", {
-              count: baseView.accounts.length,
-              txCount: baseView.transactions.length,
+              count: base.accounts.length,
+              txCount: base.transactions.length,
             })}
           </p>
         </div>
@@ -369,18 +346,9 @@ export default function Dashboard() {
         </div>
       )}
 
-      {chartData.length > 0 && (
+      {chart.bars.length > 0 && (
         <div className="mb-8">
-          <MonthlyChart
-            bars={chartData}
-            activeKey={activeMonth}
-            onSelect={setSelectedMonth}
-            mode={chartMode}
-            onModeChange={(m) => {
-              setChartMode(m);
-              setSelectedMonth(null);
-            }}
-          />
+          <MonthlyChart {...chart} />
         </div>
       )}
 
@@ -407,8 +375,8 @@ export default function Dashboard() {
       >
         {tab === "categories" && (
           <SpendingBreakdown
-            breakdown={breakdown}
-            subtitle={periodSubtitle}
+            breakdown={period.breakdown}
+            subtitle={period.subtitle}
             onMutated={refresh}
             goBackRef={categoryGoBackRef}
           />
@@ -416,8 +384,8 @@ export default function Dashboard() {
 
         {tab === "accounts" && (
           <AccountsTab
-            accounts={baseView.accounts}
-            txByAccount={baseView.byAccount}
+            accounts={base.accounts}
+            txByAccount={base.byAccount}
             syncingAccountUids={syncingAccountUids}
             failedAccounts={failedAccounts}
             sessionExpiredUids={sessionExpiredUids}
@@ -428,12 +396,12 @@ export default function Dashboard() {
 
         {tab === "transactions" && (
           <TransactionTable
-            transactions={recent}
-            subtitle={periodSubtitle}
+            transactions={period.transactions}
+            subtitle={period.subtitle}
             emptyMessage={t("noTransactionsThisMonth")}
             onMutated={refresh}
             newTx={newTx}
-            labelFilter={{ filter: labelFilter, counts: labelCounts }}
+            labelFilter={labelFilter}
           />
         )}
       </div>

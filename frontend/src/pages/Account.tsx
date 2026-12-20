@@ -10,19 +10,17 @@ import {
 } from "../lib/data";
 import { getSetting } from "../lib/settings";
 import { accountLabel } from "../lib/format";
-import { buildView, periodLabel } from "../lib/transactionView";
 import { useAccounts } from "../hooks/useAccounts";
 import { useAppMode } from "../hooks/useAppMode";
-import { useLabelFilter } from "../hooks/useLabelFilter";
-import { countLabels } from "../lib/labels";
 import { useTransactions } from "../hooks/useTransactions";
+import { useTransactionView } from "../hooks/useTransactionView";
 import { useSyncFeedback } from "../hooks/useSyncFeedback";
 import LoadingScreen from "../components/ui/LoadingScreen";
 import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
 import Checkbox from "../components/ui/Checkbox";
 import DropdownMenu, { DropdownItem } from "../components/ui/DropdownMenu";
-import MonthlyChart, { type ChartMode } from "../components/charts/MonthlyChart";
+import MonthlyChart from "../components/charts/MonthlyChart";
 import TransactionTable from "../components/transactions/TransactionTable";
 import ResyncModal from "../components/ResyncModal";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -94,45 +92,23 @@ export default function AccountPage() {
     },
   });
   const isSessionExpired = sessionExpiredUids.has(uid ?? "");
-  const [selectedMonth, setSelectedMonth] = useState("");
-  const [chartMode, setChartMode] = useState<ChartMode>("month");
   const { isDemo, hasKey } = useAppMode();
 
   const loading = accountsLoading || txLoading;
 
   const account = accounts.find((a) => a.uid === uid) ?? null;
+  const viewAccounts = useMemo(() => (account ? [account] : []), [account]);
 
-  const labelFilter = useLabelFilter();
-  const { apply: applyLabelFilter } = labelFilter;
-  const labelCounts = useMemo(() => countLabels(all), [all]);
-  // Label-filtered: the chart and the transaction list.
-  const txView = useMemo(
-    () =>
-      buildView({
-        accounts: account ? [account] : [],
-        transactions: applyLabelFilter(all),
-        mode: "full",
-      }),
-    [account, all, applyLabelFilter],
-  );
-
-  const chartData = chartMode === "month" ? txView.monthly : txView.yearly;
-
-  const filtered = useMemo(
-    () => txView.transactionsIn(selectedMonth || null),
-    [txView, selectedMonth],
-  );
+  const { labelFilter, chart, period } = useTransactionView({
+    accounts: viewAccounts,
+    transactions: all,
+    perspective: "full",
+    defaultPeriod: "all",
+    resetKey: uid,
+  });
 
   const [resyncModal, setResyncModal] = useState(false);
   const [resyncDays, setResyncDays] = useState(90);
-
-  const [prevUid, setPrevUid] = useState(uid);
-  if (prevUid !== uid) {
-    setPrevUid(uid);
-    setSelectedMonth("");
-    setChartMode("month");
-    labelFilter.update(() => []);
-  }
 
   const isConnected = account ? account.sources.some((s) => s.type === "enableBanking") : false;
 
@@ -140,7 +116,7 @@ export default function AccountPage() {
     const days = await getSetting("lookbackDays");
     setResyncDays(days);
     setResyncModal(true);
-  }, []);
+  }, [setResyncDays, setResyncModal]);
 
   const runForcedResync = useCallback(() => {
     if (!account) return;
@@ -149,7 +125,7 @@ export default function AccountPage() {
     d.setDate(d.getDate() - resyncDays);
     const dateFrom = d.toISOString().split("T")[0];
     void sync([account], { dateFrom });
-  }, [account, resyncDays, sync]);
+  }, [account, resyncDays, sync, setResyncModal]);
 
   const disconnectBank = useCallback(async () => {
     if (!uid || !confirm(t("confirm.disconnectAccount"))) return;
@@ -306,27 +282,18 @@ export default function AccountPage() {
         </div>
       </div>
 
-      {chartData.length > 0 && (
+      {chart.bars.length > 0 && (
         <div className="mb-4">
-          <MonthlyChart
-            bars={chartData}
-            activeKey={selectedMonth || null}
-            onSelect={(key) => setSelectedMonth((prev) => (prev === key ? "" : key))}
-            mode={chartMode}
-            onModeChange={(m) => {
-              setChartMode(m);
-              setSelectedMonth("");
-            }}
-          />
+          <MonthlyChart {...chart} />
         </div>
       )}
 
       <TransactionTable
-        transactions={filtered}
-        subtitle={selectedMonth ? periodLabel(selectedMonth) : undefined}
+        transactions={period.transactions}
+        subtitle={period.subtitle}
         onMutated={refresh}
         newTx={newTx}
-        labelFilter={{ filter: labelFilter, counts: labelCounts }}
+        labelFilter={labelFilter}
       />
 
       {resyncModal && (
