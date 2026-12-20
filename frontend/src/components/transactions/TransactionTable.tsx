@@ -57,12 +57,20 @@ export default function TransactionTable({
 }: TransactionTableProps) {
   const { t } = useTranslation("transactions");
   const [page, setPage] = useState(0);
+  // Set by the list's own writes, so the reload they trigger keeps the current page.
+  const [keepPage, setKeepPage] = useState(false);
+  const handleMutated =
+    onMutated &&
+    (() => {
+      setKeepPage(true);
+      onMutated();
+    });
   const [prevTransactions, setPrevTransactions] = useState(transactions);
   const [search, setSearch] = useState("");
   const [pickerFor, setPickerFor] = useState<Transaction | null>(null);
   const [detailForId, setDetailForId] = useState<string | null>(null);
   const { suggestions, checkForSimilar, applySuggestions, closeSuggestions } =
-    useSimilarSuggestions(onMutated);
+    useSimilarSuggestions(handleMutated);
   const detailFor = detailForId ? (transactions.find((tx) => tx.id === detailForId) ?? null) : null;
 
   const editable = !!onMutated;
@@ -73,7 +81,8 @@ export default function TransactionTable({
 
   if (prevTransactions !== transactions) {
     setPrevTransactions(transactions);
-    setPage(0);
+    if (keepPage) setKeepPage(false);
+    else setPage(0);
     setSelectedIds((prev) => {
       if (prev.size === 0) return prev;
       const existing = new Set(transactions.map((tx) => tx.id));
@@ -102,13 +111,13 @@ export default function TransactionTable({
     const target = await renameLabelEverywhere(from, to);
     if (!target) return;
     labels?.update((prev) => replaceLabel(prev, from, target));
-    onMutated?.();
+    handleMutated?.();
   }
 
   async function handleDeleteLabel(label: string) {
     await deleteLabelEverywhere(label);
     labels?.update((prev) => prev.filter((l) => !sameLabel(l, label)));
-    onMutated?.();
+    handleMutated?.();
   }
 
   // From a row badge: only ever narrows towards that label, never removes it.
@@ -117,7 +126,8 @@ export default function TransactionTable({
   }
 
   const totalPages = Math.ceil(filtered.length / pageSize);
-  const pageItems = filtered.slice(page * pageSize, (page + 1) * pageSize);
+  const currentPage = Math.min(page, Math.max(totalPages - 1, 0));
+  const pageItems = filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
 
   const selectedFilteredCount = filtered.reduce(
     (acc, tx) => acc + (selectedIds.has(tx.id) ? 1 : 0),
@@ -130,7 +140,7 @@ export default function TransactionTable({
     if (!pickerFor || !editable) return;
     const tx = pickerFor;
     await setCategoryId(tx.id, categoryId);
-    onMutated?.();
+    handleMutated?.();
     setPickerFor(null);
     await checkForSimilar(tx, categoryId);
   }
@@ -174,7 +184,7 @@ export default function TransactionTable({
     if (changes.comment) await batchSetComment(ids, changes.comment.value);
     if (changes.labels) await batchUpdateLabels(ids, changes.labels.add, changes.labels.remove);
     exitSelectMode();
-    onMutated?.();
+    handleMutated?.();
   }
 
   async function applyBulkDelete() {
@@ -182,7 +192,7 @@ export default function TransactionTable({
     setBulkDeleteOpen(false);
     setBulkEditOpen(false);
     setSelectedIds(new Set());
-    onMutated?.();
+    handleMutated?.();
   }
 
   // With a label filter on, keep the frame so the filter stays visible and removable.
@@ -286,23 +296,23 @@ export default function TransactionTable({
           <div className="px-4 py-3 border-t border-border flex items-center justify-between">
             <span className="text-xs text-muted">
               {t("table.pagination", {
-                from: page * pageSize + 1,
-                to: Math.min((page + 1) * pageSize, filtered.length),
+                from: currentPage * pageSize + 1,
+                to: Math.min((currentPage + 1) * pageSize, filtered.length),
                 total: filtered.length,
               })}
             </span>
             <div className="flex items-center gap-1">
               <button
                 className="btn-ghost px-2 py-1 text-xs disabled:opacity-30"
-                disabled={page === 0}
-                onClick={() => setPage(page - 1)}
+                disabled={currentPage === 0}
+                onClick={() => setPage(currentPage - 1)}
               >
                 {t("table.prevPage")}
               </button>
               <button
                 className="btn-ghost px-2 py-1 text-xs disabled:opacity-30"
-                disabled={page >= totalPages - 1}
-                onClick={() => setPage(page + 1)}
+                disabled={currentPage >= totalPages - 1}
+                onClick={() => setPage(currentPage + 1)}
               >
                 {t("table.nextPage")}
               </button>
@@ -333,7 +343,7 @@ export default function TransactionTable({
           transaction={detailFor}
           onClose={() => setDetailForId(null)}
           onOpenCategoryPicker={editable ? (tx) => setPickerFor(tx) : undefined}
-          onMutated={onMutated}
+          onMutated={handleMutated}
         />
       )}
 
