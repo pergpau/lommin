@@ -32,6 +32,12 @@ function hasTransactionId(tx: Transaction): boolean {
   return typeof id === "string" && id.length > 0;
 }
 
+// A bank that sends transaction_id may also send entries without one, which are
+// dropped. A bank that never sends it is keyed by entry_reference instead.
+export function keepIdentifiedTransactions(txns: Transaction[]): Transaction[] {
+  return txns.some(hasTransactionId) ? txns.filter(hasTransactionId) : txns;
+}
+
 interface FetchedAccount {
   acc: Account;
   txns: Transaction[];
@@ -74,7 +80,7 @@ async function fetchAccountData(
     ),
     fetchBalance(apiUid).catch(() => undefined),
   ]);
-  const txns = fetched.filter(hasTransactionId);
+  const txns = keepIdentifiedTransactions(fetched);
 
   return { acc, txns, balance };
 }
