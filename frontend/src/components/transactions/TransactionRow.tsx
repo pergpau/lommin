@@ -1,3 +1,5 @@
+import { faTag } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MAIN_CATEGORY_MAP, SUB_CATEGORY_MAP } from "../../lib/categories";
@@ -22,19 +24,32 @@ type TransactionRowProps = {
 const LONG_PRESS_MS = 500;
 const MOVE_CANCEL_PX = 10;
 
-type RowBadgeTone = "warning" | "yellow";
+type RowBadgeTone = "warning" | "yellow" | "neutral";
 
 const ROW_BADGE_TONE: Record<RowBadgeTone, string> = {
   warning: "text-warning border-warning/20",
   yellow: "text-yellow-600 border-yellow-400/30",
+  neutral: "text-muted border-border",
 };
 
+const ROW_BADGE = "text-[10px] font-medium px-1.5 py-0.5 rounded border leading-none tabular-nums";
+
 function RowBadge({ tone, children }: { tone: RowBadgeTone; children: React.ReactNode }) {
+  return <span className={`shrink-0 ${ROW_BADGE} ${ROW_BADGE_TONE[tone]}`}>{children}</span>;
+}
+
+// First label plus a "+N" count, so the description keeps most of the row.
+function LabelBadges({ labels }: { labels: string[] }) {
+  const [first, ...rest] = labels;
   return (
-    <span
-      className={`shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded border leading-none tabular-nums ${ROW_BADGE_TONE[tone]}`}
-    >
-      {children}
+    <span className="flex items-center gap-1 min-w-0 shrink" title={labels.join(", ")}>
+      <span
+        className={`inline-flex items-center gap-1 min-w-0 max-w-[8rem] ${ROW_BADGE} ${ROW_BADGE_TONE.neutral}`}
+      >
+        <FontAwesomeIcon icon={faTag} className="w-2 h-2 shrink-0" />
+        <span className="truncate">{first}</span>
+      </span>
+      {rest.length > 0 && <RowBadge tone="neutral">+{rest.length}</RowBadge>}
     </span>
   );
 }
@@ -141,6 +156,7 @@ export default function TransactionRow({
           </span>
           {sharePct != null && <RowBadge tone="warning">{sharePct}%</RowBadge>}
           {tx.excludeFromCalculations && <RowBadge tone="yellow">Ekskludert</RowBadge>}
+          {tx.labels && tx.labels.length > 0 && <LabelBadges labels={tx.labels} />}
         </div>
         {subCat && mainCat ? (
           <div
