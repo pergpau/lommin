@@ -22,7 +22,7 @@ export default function KeySection({ highlightedHash }: { highlightedHash: strin
   const [showGuide, setShowGuide] = useState(false);
   const pendingPemKey = useRef<CryptoKey | null>(null);
   const [appId, setAppId] = useState("");
-  const savedAppId = useRef("");
+  const [savedAppId, setSavedAppId] = useState("");
   const [savingAppId, setSavingAppId] = useState(false);
 
   useEffect(() => {
@@ -30,7 +30,7 @@ export default function KeySection({ highlightedHash }: { highlightedHash: strin
       setHasKey(!!kv);
       if (kv) {
         setAppId(kv.appId);
-        savedAppId.current = kv.appId;
+        setSavedAppId(kv.appId);
       }
     });
   }, []);
@@ -40,6 +40,7 @@ export default function KeySection({ highlightedHash }: { highlightedHash: strin
     try {
       await saveKey(pendingPemKey.current, pemAppId.trim());
       setAppId(pemAppId.trim());
+      setSavedAppId(pemAppId.trim());
       setHasKey(true);
       setPemConfirming(false);
     } catch (e) {
@@ -56,7 +57,7 @@ export default function KeySection({ highlightedHash }: { highlightedHash: strin
       if (!kv) throw new Error(t("settings:snackbar.noKey"));
       await saveKey(kv.key, trimmed);
       setAppId(trimmed);
-      savedAppId.current = trimmed;
+      setSavedAppId(trimmed);
       showSnackbar(t("settings:snackbar.appIdUpdated"), "ok");
     } catch (e) {
       showSnackbar(e instanceof Error ? e.message : t("settings:snackbar.saveFailed"), "error");
@@ -113,7 +114,7 @@ export default function KeySection({ highlightedHash }: { highlightedHash: strin
           <Button
             loading={savingAppId}
             onClick={saveAppIdFn}
-            disabled={!appId.trim() || appId.trim() === savedAppId.current}
+            disabled={!appId.trim() || appId.trim() === savedAppId}
           >
             {t("settings:appId.update")}
           </Button>
@@ -148,7 +149,7 @@ export default function KeySection({ highlightedHash }: { highlightedHash: strin
                     try {
                       await saveKey(key, id);
                       setAppId(id);
-                      savedAppId.current = id;
+                      setSavedAppId(id);
                       setHasKey(true);
                     } catch (e) {
                       showSnackbar(
