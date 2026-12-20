@@ -14,19 +14,21 @@ export default function Settings() {
   const { t } = useTranslation("settings");
   const { hash } = useLocation();
   const { isDemo, loading } = useAppMode();
-  const [highlightedHash, setHighlightedHash] = useState<string | null>(null);
+  // The hash whose highlight has run its course; any other hash is highlighted.
+  const [fadedHash, setFadedHash] = useState<string | null>(null);
+  const active = !!hash && !loading && !isDemo;
+  const highlightedHash = active && hash !== fadedHash ? hash : null;
 
   useEffect(() => {
-    if (!hash || loading || isDemo) return;
+    if (!active) return;
     const el = document.querySelector(hash);
     if (el) {
       const top = el.getBoundingClientRect().top + window.scrollY - 72;
       window.scrollTo({ top, behavior: "smooth" });
     }
-    setHighlightedHash(hash);
-    const timer = setTimeout(() => setHighlightedHash(null), 1200);
+    const timer = setTimeout(() => setFadedHash(hash), 1200);
     return () => clearTimeout(timer);
-  }, [hash, loading, isDemo]);
+  }, [hash, active]);
 
   if (loading && !DEMO_ONLY) return null;
 
