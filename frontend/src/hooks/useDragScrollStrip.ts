@@ -61,10 +61,10 @@ export function useDragScrollStrip(
   // the end-anchored window here, during render, keeps the reported window valid
   // for the current itemCount — otherwise callers slice `bars` with indices from
   // the previous (longer) list for one frame, producing bogus geometry.
-  const anchorSeedRef = useRef<string>("");
+  const [anchorSeed, setAnchorSeed] = useState("");
   const seed = `${itemCount}|${String(anchorKey)}`;
-  if (anchorSeedRef.current !== seed) {
-    anchorSeedRef.current = seed;
+  if (anchorSeed !== seed) {
+    setAnchorSeed(seed);
     const vc = visibleCount ?? itemCount;
     const first = Math.max(0, itemCount - vc);
     const last = Math.max(0, itemCount - 1);
