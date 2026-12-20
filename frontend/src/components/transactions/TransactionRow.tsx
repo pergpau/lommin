@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MAIN_CATEGORY_MAP, SUB_CATEGORY_MAP } from "../../lib/categories";
 import type { Transaction } from "../../lib/data";
@@ -53,12 +53,14 @@ export default function TransactionRow({
   const { t } = useTranslation(["transactions", "common"]);
   const subCat = tx.categoryId != null ? SUB_CATEGORY_MAP[tx.categoryId] : undefined;
   const mainCat = subCat ? MAIN_CATEGORY_MAP[subCat.mainCategoryId] : undefined;
+  // Captured once so re-renders don't shift the fade; new transactions mount as new rows.
+  const [mountedAt] = useState(() => Date.now());
   const sharePct = ownershipShare != null ? Math.round(ownershipShare * 100) : undefined;
   const newStyle =
     newSince != null && !selected
       ? {
           animation: `row-new-fade ${NEW_HIGHLIGHT_MS}ms linear forwards`,
-          animationDelay: `${newSince - Date.now()}ms`,
+          animationDelay: `${newSince - mountedAt}ms`,
         }
       : undefined;
 
