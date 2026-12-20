@@ -3,16 +3,16 @@ main = "worker.ts"
 compatibility_date = "2024-01-01"
 
 # Comma-separated list of SPA origins allowed to use this proxy.
-# localhost / 127.0.0.1 are always permitted for development.
-# Set the deployed SPA origin(s) here. For local tunnels (e.g. ngrok), put the
-# tunnel origin in proxy/.dev.vars (gitignored) — it overrides this for `wrangler dev`.
+# Set the deployed SPA origin(s) here. For local development, put
+# ALLOW_LOCALHOST=true (and any tunnel origin in ALLOWED_ORIGINS) in
+# proxy/.dev.vars (gitignored) — it overrides this for `wrangler dev` only.
 [vars]
 ALLOWED_ORIGINS = "https://your-app.example.com"
 
 # Smart placement routes the Worker to the edge location closest to the upstream origin.
 # api.enablebanking.com resolves to Google Cloud in Brussels (BE), so this naturally
 # keeps execution in the EU
-
+[placement]
 mode = "smart"
 
 # Per-IP rate limiting (fixed window). Without a bound KV, rate limiting is skipped.

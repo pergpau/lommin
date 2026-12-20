@@ -40,7 +40,7 @@ npm run preview   # preview the production build locally
 ### Proxy (`cd proxy` first)
 
 ```sh
-wrangler dev      # local dev (localhost origins always allowed)
+wrangler dev      # local dev (localhost allowed when ALLOW_LOCALHOST=true in .dev.vars)
 wrangler deploy   # deploy to Cloudflare Workers
 ```
 
@@ -140,8 +140,8 @@ Do not start the dev server or drive the app in a browser to test changes — th
 
 Single-file Cloudflare Worker (~190 lines). Key constraints:
 
-- **Origin allowlist**: set `ALLOWED_ORIGINS` (comma-separated) in `wrangler.toml`; localhost always allowed.
-- **Path allowlist**: only `/aspsps`, `/auth`, `/sessions`, `/accounts/:id/transactions`, `/accounts/:id/balances` are forwarded.
+- **Origin allowlist**: set `ALLOWED_ORIGINS` (comma-separated) in `wrangler.toml`; localhost only when `ALLOW_LOCALHOST=true` (set in `.dev.vars` for `wrangler dev`, never deployed).
+- **Path allowlist**: only `/aspsps`, `/auth`, `/sessions`, `/accounts/:id/transactions`, `/accounts/:id/balances` are forwarded (account uid segment restricted to `[A-Za-z0-9-]+`).
 - **Rate limiting**: 60 req/min per IP (hashed SHA-256 IP stored in KV). KV binding `RATE_LIMIT_KV` must exist; if not bound (local dev), rate limiting is skipped.
 - Forwards only `Authorization` and `Content-Type` headers upstream; drops everything else.
 

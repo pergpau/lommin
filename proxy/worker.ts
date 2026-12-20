@@ -22,12 +22,18 @@ const UPSTREAM_TIMEOUT_MS = 25_000;
 const MAX_BODY_BYTES = 128 * 1024;
 
 // Origins allowed to use this proxy. Set ALLOWED_ORIGINS (comma-separated) in the
-// Worker environment; localhost is always permitted for development.
+// Worker environment. Localhost origins are allowed only when ALLOW_LOCALHOST is
+// "true" — set it in .dev.vars for `wrangler dev`, never in a deployed Worker, or
+// any page served from a visitor's own machine could use the proxy.
 function isAllowedOrigin(origin: string | null, env: Env): boolean {
   if (!origin) return false;
   try {
     const u = new URL(origin);
-    if (u.hostname === "localhost" || u.hostname === "127.0.0.1") return true;
+    if (
+      env.ALLOW_LOCALHOST === "true" &&
+      (u.hostname === "localhost" || u.hostname === "127.0.0.1")
+    )
+      return true;
   } catch {
     return false;
   }
@@ -38,13 +44,14 @@ function isAllowedOrigin(origin: string | null, env: Env): boolean {
   return list.includes(origin);
 }
 
-// Only Enable Banking endpoints the app actually uses may be relayed.
+// Only Enable Banking endpoints the app actually uses may be relayed. Account
+// uids are UUIDs; the narrow class keeps encoded separators like %2F out.
 const PATH_ALLOWLIST: RegExp[] = [
   /^\/aspsps$/,
   /^\/auth$/,
   /^\/sessions$/,
-  /^\/accounts\/[^/]+\/transactions$/,
-  /^\/accounts\/[^/]+\/balances$/,
+  /^\/accounts\/[A-Za-z0-9-]+\/transactions$/,
+  /^\/accounts\/[A-Za-z0-9-]+\/balances$/,
 ];
 
 function isAllowedPath(pathname: string): boolean {
@@ -68,10 +75,7 @@ const RATE_LIMIT = 60; // requests
 const RATE_WINDOW = 60; // seconds
 
 async function hashIp(ip: string): Promise<string> {
-  const buf = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(ip),
-  );
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
   return [...new Uint8Array(buf)]
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("")
@@ -98,8 +102,36 @@ async function rateLimited(req: Request, env: Env): Promise<boolean> {
   return false;
 }
 
+// Reads the body without ever buffering more than `limit` bytes, so an oversized
+// upload is never held in memory. Returns null when it is too large. Past the
+// limit the rest is drained and discarded rather than cancelled: cancelling a
+// half-read upload left the runtime answering the next request with a 503.
+async function readBodyCapped(req: Request, limit: number): Promise<ArrayBuffer | null> {
+  const declared = Number(req.headers.get("Content-Length"));
+  if (Number.isFinite(declared) && declared > limit) return null;
+  if (!req.body) return new ArrayBuffer(0);
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size <= limit) chunks.push(value);
+  }
+  if (size > limit) return null;
+  const out = new Uint8Array(size);
+  let offset = 0;
+  for (const c of chunks) {
+    out.set(c, offset);
+    offset += c.byteLength;
+  }
+  return out.buffer;
+}
+
 export interface Env {
   ALLOWED_ORIGINS?: string;
+  ALLOW_LOCALHOST?: string;
   RATE_LIMIT_KV?: KVNamespace;
 }
 
@@ -136,13 +168,14 @@ export default {
 
     let postBody: ArrayBuffer | undefined;
     if (req.method === "POST") {
-      postBody = await req.arrayBuffer();
-      if (postBody.byteLength > MAX_BODY_BYTES) {
+      const body = await readBodyCapped(req, MAX_BODY_BYTES);
+      if (body === null) {
         return new Response("Payload too large", {
           status: 413,
           headers: corsHeaders(allowedOrigin),
         });
       }
+      postBody = body;
     }
 
     if (await rateLimited(req, env)) {

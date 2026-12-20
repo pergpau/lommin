@@ -68,18 +68,19 @@ Set your Worker URL as `VITE_PROXY_URL` at build time, or configure it at runtim
 wrangler dev
 ```
 
-Localhost origins (`localhost`, `127.0.0.1`) are always allowed, so the frontend dev server at `http://localhost:5173` works without any config changes. Rate limiting is skipped when `RATE_LIMIT_KV` is not bound (normal for local dev).
+Localhost origins (`localhost`, `127.0.0.1`) are allowed only when `ALLOW_LOCALHOST=true` is set. Put it in `proxy/.dev.vars` (below) so the frontend dev server at `http://localhost:5173` works under `wrangler dev`; never set it on a deployed Worker. Rate limiting is skipped when `RATE_LIMIT_KV` is not bound (normal for local dev).
 
 For local tunnels (ngrok, Cloudflare Tunnel, etc.), put the tunnel origin in `proxy/.dev.vars` — this file is gitignored and overrides `wrangler.toml` for `wrangler dev` only:
 
 ```
 # proxy/.dev.vars
+ALLOW_LOCALHOST=true
 ALLOWED_ORIGINS=https://your-tunnel.ngrok.app
 ```
 
 ## Hardening built in
 
-- **Origin allowlist** — only `ALLOWED_ORIGINS` (+ localhost) may use it; everything else gets `403`.
+- **Origin allowlist** — only `ALLOWED_ORIGINS` (+ localhost when `ALLOW_LOCALHOST=true`) may use it; everything else gets `403`.
 - **Path allowlist** — only `/aspsps`, `/auth`, `/sessions`, `/accounts/:id/transactions`, `/accounts/:id/balances` are forwarded; anything else is `404`. Not an open relay.
 - **Header scrubbing** — only `Authorization` and `Content-Type` are forwarded upstream; `Host`, `Cookie`, `CF-*`, etc. are dropped.
 - **Rate limiting** — 60 req/min per IP, fixed window, backed by KV with a hashed IP key.
