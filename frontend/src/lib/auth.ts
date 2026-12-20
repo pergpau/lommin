@@ -91,6 +91,8 @@ export async function importPemKey(pem: string): Promise<CryptoKey> {
 }
 
 export async function saveKey(key: CryptoKey, appId: string): Promise<void> {
+  // A cached JWT was signed with the old key or carries the old App ID as kid.
+  clearJwtCache();
   const db = await openDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, "readwrite");
