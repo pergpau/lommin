@@ -81,6 +81,16 @@ export interface Transaction {
   raw: Record<string, unknown>;
 }
 
+/** A change to one or more transactions. A field left out is not touched; `{ value:
+ *  undefined }` clears it. Labels are either replaced (`set`) or merged (`add`/`remove`). */
+export interface TransactionEdit {
+  categoryId?: { value: number | undefined };
+  customDate?: { value: string | undefined };
+  excludeFromCalculations?: { value: boolean };
+  comment?: { value: string | undefined };
+  labels?: { set: string[] } | { add: string[]; remove: string[] };
+}
+
 export interface SyncCursor {
   accountUid: string;
   lastBookingDate: string;

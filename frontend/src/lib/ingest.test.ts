@@ -4,9 +4,8 @@ import {
   clearAccounts,
   clearTransactions,
   getAllTransactions,
+  editTransactions,
   saveAccount,
-  setCategoryId,
-  setComment,
   type Transaction,
 } from "./data";
 import { ingestTransactions } from "./ingest";
@@ -70,8 +69,10 @@ describe("ingestTransactions", () => {
 
   it("merges a soft-key match from another source and keeps the user's edits", async () => {
     await ingestTransactions([tx("a", "bank-1", { description: "COOP PRIX OSLO" })]);
-    await setCategoryId("a::bank-1", CANTEEN);
-    await setComment("a::bank-1", "lunsj");
+    await editTransactions(["a::bank-1"], {
+      categoryId: { value: CANTEEN },
+      comment: { value: "lunsj" },
+    });
 
     const { insertedIds } = await ingestTransactions([
       tx("a", "spiir-1", { description: "Coop Prix Oslo", categoryId: PHARMACY }),
@@ -96,8 +97,8 @@ describe("ingestTransactions", () => {
       tx("a", "h1", { creditorName: "Ola Nordmann" }),
       tx("a", "h2", { to_bban: "99998888777", from_bban: "11112222333" }),
     ]);
-    await setCategoryId("a::h1", CANTEEN);
-    await setCategoryId("a::h2", PHARMACY);
+    await editTransactions(["a::h1"], { categoryId: { value: CANTEEN } });
+    await editTransactions(["a::h2"], { categoryId: { value: PHARMACY } });
 
     await ingestTransactions([
       tx("a", "n1", { creditorName: "Ola Nordmann", transactionDate: "2026-12-05" }),
@@ -117,7 +118,7 @@ describe("ingestTransactions", () => {
   it("re-ingesting a batch inserts nothing and keeps the user's categories", async () => {
     const batch = [tx("a", "1"), tx("a", "2", { amount: -200 })];
     expect((await ingestTransactions(batch)).insertedIds).toEqual(["a::1", "a::2"]);
-    await setCategoryId("a::1", CANTEEN);
+    await editTransactions(["a::1"], { categoryId: { value: CANTEEN } });
 
     expect((await ingestTransactions(batch)).insertedIds).toEqual([]);
     expect(await getAllTransactions()).toHaveLength(2);

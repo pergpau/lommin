@@ -7,7 +7,7 @@ import DeleteConfirmModal from "../ui/DeleteConfirmModal";
 import { amountClass, effectiveDate, fmtAmount, fmtDate } from "../../lib/format";
 import { SUB_CATEGORY_MAP } from "../../lib/categories";
 import { pairKey } from "../../lib/duplicates";
-import { setCategoryId, type Transaction } from "../../lib/data";
+import { editTransactions, type Transaction } from "../../lib/data";
 import { useSimilarSuggestions } from "../../hooks/useSimilarSuggestions";
 import CategoryBadge from "./CategoryBadge";
 import CategoryPicker from "./CategoryPicker";
@@ -45,7 +45,7 @@ export default function DuplicatesList({
   async function handleCategorySelect(categoryId: number | undefined) {
     if (!pickerFor) return;
     const tx = pickerFor;
-    await setCategoryId(tx.id, categoryId);
+    await editTransactions([tx.id], { categoryId: { value: categoryId } });
     onMutated?.();
     setPickerFor(null);
     await checkForSimilar(tx, categoryId);
@@ -59,15 +59,14 @@ export default function DuplicatesList({
     effectiveDate(b) > effectiveDate(a) ? 1 : effectiveDate(b) < effectiveDate(a) ? -1 : 0,
   );
 
-  let lastYear: number | null = null;
+  const yearOf = (tx: Transaction) => new Date(effectiveDate(tx)).getFullYear();
 
   return (
     <>
       <div className="space-y-3">
         {sorted.map(([a, b], i) => {
-          const year = new Date(effectiveDate(a)).getFullYear();
-          const showYear = year !== lastYear;
-          lastYear = year;
+          const year = yearOf(a);
+          const showYear = i === 0 || year !== yearOf(sorted[i - 1][0]);
           return (
             <div key={i}>
               {showYear && (

@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MAIN_CATEGORY_MAP, SUB_CATEGORY_MAP } from "../../lib/categories";
 import { getCategoryIcon } from "../../lib/categoryIcons";
-import { getAllTransactions, type Transaction } from "../../lib/data";
+import { getAllTransactions, type Transaction, type TransactionEdit } from "../../lib/data";
 import { effectiveDate, fmtDate } from "../../lib/format";
 import { collectLabels, sameLabel, withLabel } from "../../lib/labels";
 import BottomSheet from "../ui/BottomSheet";
@@ -24,17 +24,9 @@ import { AddLabelButton, LabelInput, LabelPill } from "./LabelEditor";
 
 // A field is present here only when the user actually changed it. The `value`
 // wrapper distinguishes "cleared to undefined" from "left untouched".
-export interface BulkEditChanges {
-  categoryId?: { value: number | undefined };
-  customDate?: { value: string };
-  excludeFromCalculations?: { value: boolean };
-  comment?: { value: string | undefined };
-  labels?: { add: string[]; remove: string[] };
-}
-
 interface BulkEditSheetProps {
   transactions: Transaction[];
-  onSave: (changes: BulkEditChanges) => void;
+  onSave: (changes: TransactionEdit) => void;
   onDelete: () => void;
   onClose: () => void;
 }
@@ -141,7 +133,7 @@ export default function BulkEditSheet({
   const variesLabel = `(${t("transactions:bulk.varies")})`;
 
   function handleSave() {
-    const changes: BulkEditChanges = {};
+    const changes: TransactionEdit = {};
     if (categoryDirty) changes.categoryId = { value: categoryDraft };
     if (dateDirty && dateDraft) changes.customDate = { value: dateDraft };
     if (excludeDirty && excludeDraft != null)

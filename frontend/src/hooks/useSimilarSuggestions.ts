@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getAllTransactions, batchSetCategoryId, type Transaction } from "../lib/data";
+import { editTransactions, getAllTransactions, type Transaction } from "../lib/data";
 import { findSimilarUncategorized } from "../lib/similarTransactions";
 
 const MAX_SUGGESTIONS = 25;
@@ -36,7 +36,7 @@ export function useSimilarSuggestions(onMutated?: () => void) {
       setSuggestions(null);
       return;
     }
-    await batchSetCategoryId(selectedIds, suggestions.categoryId);
+    await editTransactions(selectedIds, { categoryId: { value: suggestions.categoryId } });
     setSuggestions(null);
     onMutated?.();
   }

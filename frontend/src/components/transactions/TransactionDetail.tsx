@@ -7,12 +7,13 @@ import { getCategoryIcon } from "../../lib/categoryIcons";
 import { amountClass, effectiveDate, fmtAmount, fmtDate, statusLabel } from "../../lib/format";
 import {
   deleteTransaction,
-  setComment,
-  setCustomDate,
-  setExcludeFromCalculations,
-  setLabels,
+  editTransactions,
+  getAccounts,
+  getAllTransactions,
+  type Account,
+  type Transaction,
+  type TransactionEdit,
 } from "../../lib/data";
-import { getAccounts, getAllTransactions, type Account, type Transaction } from "../../lib/data";
 import { collectLabels } from "../../lib/labels";
 import BottomSheet from "../ui/BottomSheet";
 import DeleteConfirmModal from "../ui/DeleteConfirmModal";
@@ -44,6 +45,11 @@ export default function TransactionDetail({
     void getAccounts().then((all) => setAccount(all.find((a) => a.uid === tx.accountUid)));
   }, [tx.accountUid]);
   const [knownLabels, setKnownLabels] = useState<string[]>([]);
+
+  async function save(edit: TransactionEdit) {
+    await editTransactions([tx.id], edit);
+    onMutated?.();
+  }
   useEffect(() => {
     void getAllTransactions().then((all) => setKnownLabels(collectLabels(all)));
   }, []);
@@ -231,7 +237,7 @@ export default function TransactionDetail({
                     <button
                       className="text-muted hover:text-text text-xs leading-none"
                       title={t("transactions:detail.resetDate")}
-                      onClick={() => void setCustomDate(tx.id, undefined).then(() => onMutated?.())}
+                      onClick={() => void save({ customDate: { value: undefined } })}
                     >
                       ✕
                     </button>
@@ -249,10 +255,9 @@ export default function TransactionDetail({
                   onChange={(e) => {
                     const val = e.target.value;
                     const naturalDate = tx.transactionDate;
-                    void setCustomDate(
-                      tx.id,
-                      val === naturalDate ? undefined : val || undefined,
-                    ).then(() => onMutated?.());
+                    void save({
+                      customDate: { value: val === naturalDate ? undefined : val || undefined },
+                    });
                   }}
                 />
                 <button
@@ -288,7 +293,7 @@ export default function TransactionDetail({
               <LabelEditor
                 labels={tx.labels}
                 knownLabels={knownLabels}
-                onChange={(labels) => void setLabels(tx.id, labels).then(() => onMutated?.())}
+                onChange={(labels) => void save({ labels: { set: labels } })}
               />
             </div>
 
@@ -328,8 +333,7 @@ export default function TransactionDetail({
                       <button
                         className="text-xs text-accent hover:opacity-80 flex items-center gap-1 font-medium"
                         onClick={async () => {
-                          await setComment(tx.id, commentDraft || undefined);
-                          onMutated?.();
+                          await save({ comment: { value: commentDraft } });
                           setEditingComment(false);
                         }}
                       >
@@ -400,9 +404,7 @@ export default function TransactionDetail({
               type="checkbox"
               className="w-4 h-4 rounded accent-accent cursor-pointer"
               checked={tx.excludeFromCalculations}
-              onChange={(e) =>
-                void setExcludeFromCalculations(tx.id, e.target.checked).then(() => onMutated?.())
-              }
+              onChange={(e) => void save({ excludeFromCalculations: { value: e.target.checked } })}
             />
           </label>
         </div>

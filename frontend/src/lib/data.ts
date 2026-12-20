@@ -6,7 +6,7 @@ import { scheduleAutosave } from "./backup";
 import { setSetting } from "./settings";
 import * as store from "./store";
 
-export type { Account, AccountSource, SyncCursor, Transaction } from "./types";
+export type { Account, AccountSource, SyncCursor, Transaction, TransactionEdit } from "./types";
 export {
   findMatchingAccount,
   getEnableBankingSource,
@@ -28,16 +28,7 @@ function wrap<A extends unknown[], R>(fn: (...args: A) => Promise<R>) {
 }
 
 // Writes
-export const setCategoryId = wrap(store.setCategoryId);
-export const batchSetCategoryId = wrap(store.batchSetCategoryId);
-export const setExcludeFromCalculations = wrap(store.setExcludeFromCalculations);
-export const batchSetExcludeFromCalculations = wrap(store.batchSetExcludeFromCalculations);
-export const setCustomDate = wrap(store.setCustomDate);
-export const batchSetCustomDate = wrap(store.batchSetCustomDate);
-export const setComment = wrap(store.setComment);
-export const batchSetComment = wrap(store.batchSetComment);
-export const setLabels = wrap(store.setLabels);
-export const batchUpdateLabels = wrap(store.batchUpdateLabels);
+export const editTransactions = wrap(store.editTransactions);
 export const renameLabelEverywhere = wrap(store.renameLabelEverywhere);
 export const deleteLabelEverywhere = wrap(store.deleteLabelEverywhere);
 export const deleteTransaction = wrap(store.deleteTransaction);

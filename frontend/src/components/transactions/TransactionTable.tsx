@@ -7,14 +7,10 @@ import { useSimilarSuggestions } from "../../hooks/useSimilarSuggestions";
 import type { Transaction } from "../../lib/data";
 import {
   batchDeleteTransactions,
-  batchSetCategoryId,
-  batchSetComment,
-  batchSetCustomDate,
-  batchSetExcludeFromCalculations,
-  batchUpdateLabels,
   deleteLabelEverywhere,
+  editTransactions,
   renameLabelEverywhere,
-  setCategoryId,
+  type TransactionEdit,
 } from "../../lib/data";
 import { effectiveDate, fmtDate } from "../../lib/format";
 import { replaceLabel, sameLabel, toggleLabel } from "../../lib/labels";
@@ -23,7 +19,7 @@ import EmptyState from "../ui/EmptyState";
 import DeleteConfirmModal from "../ui/DeleteConfirmModal";
 import SearchInput from "../ui/SearchInput";
 import BulkActionBar from "./BulkActionBar";
-import BulkEditSheet, { type BulkEditChanges } from "./BulkEditSheet";
+import BulkEditSheet from "./BulkEditSheet";
 import CategoryPicker from "./CategoryPicker";
 import LabelFilterBar from "./LabelFilterBar";
 import LabelFilterMenu from "./LabelFilterMenu";
@@ -139,7 +135,7 @@ export default function TransactionTable({
   async function handleCategorySelect(categoryId: number | undefined) {
     if (!pickerFor || !editable) return;
     const tx = pickerFor;
-    await setCategoryId(tx.id, categoryId);
+    await editTransactions([tx.id], { categoryId: { value: categoryId } });
     handleMutated?.();
     setPickerFor(null);
     await checkForSimilar(tx, categoryId);
@@ -175,14 +171,8 @@ export default function TransactionTable({
     setBulkDeleteOpen(false);
   }
 
-  async function applyBulkEdit(changes: BulkEditChanges) {
-    const ids = [...selectedIds];
-    if (changes.categoryId) await batchSetCategoryId(ids, changes.categoryId.value);
-    if (changes.customDate) await batchSetCustomDate(ids, changes.customDate.value);
-    if (changes.excludeFromCalculations)
-      await batchSetExcludeFromCalculations(ids, changes.excludeFromCalculations.value);
-    if (changes.comment) await batchSetComment(ids, changes.comment.value);
-    if (changes.labels) await batchUpdateLabels(ids, changes.labels.add, changes.labels.remove);
+  async function applyBulkEdit(edit: TransactionEdit) {
+    await editTransactions([...selectedIds], edit);
     exitSelectMode();
     handleMutated?.();
   }

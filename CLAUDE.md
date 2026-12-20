@@ -124,6 +124,8 @@ Import all data operations from `src/lib/data.ts` — never import `store.ts` di
 
 `Transaction` additional fields beyond the Enable Banking basics: `categoryId` (number), `excludeFromCalculations` (boolean), `comment` (string), `labels` (string[], free-text, max 30 chars, case-insensitively unique), `customDate` (string), `to_bban`, `from_bban`, `matchDescription`.
 
+All user edits to transactions go through `editTransactions(ids, edit)` (`data.ts`): one `TransactionEdit` (category, custom date, exclude, comment, labels `set` or `add`/`remove`) applied to every id in a single IndexedDB transaction. A single edit passes `[id]`. A blank comment or empty label list is stored as absent.
+
 ### Demo mode
 
 `demoData.ts#seedDemoData()` creates two local accounts with synthetic transactions. Triggered from the onboarding flow. Demo accounts have `source.type === "demo"` and no sync capability.

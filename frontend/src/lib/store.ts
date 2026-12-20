@@ -2,7 +2,13 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { APP_NAME } from "../constants";
 import { applyLabelChanges, collectLabels, hasLabel, renameTarget, replaceLabel } from "./labels";
 import { applySyncedSettings } from "./settings";
-import { normalizeForMatch, type Account, type SyncCursor, type Transaction } from "./types";
+import {
+  normalizeForMatch,
+  type Account,
+  type SyncCursor,
+  type Transaction,
+  type TransactionEdit,
+} from "./types";
 import { validateImportData } from "./validate";
 
 export type { Account, AccountSource, SyncCursor, Transaction } from "./types";
@@ -183,34 +189,26 @@ async function removeTransactions(transactionIds: string[]): Promise<void> {
   await tx.done;
 }
 
-export const setCategoryId = (transactionId: string, categoryId: number | undefined) =>
-  patchTransactions([transactionId], (t) => ({ ...t, categoryId }));
-export const batchSetCategoryId = (transactionIds: string[], categoryId: number | undefined) =>
-  patchTransactions(transactionIds, (t) => ({ ...t, categoryId }));
+function applyEdit(t: Transaction, edit: TransactionEdit): Transaction {
+  const next = { ...t };
+  if (edit.categoryId) next.categoryId = edit.categoryId.value;
+  if (edit.customDate) next.customDate = edit.customDate.value;
+  if (edit.excludeFromCalculations)
+    next.excludeFromCalculations = edit.excludeFromCalculations.value;
+  if (edit.comment) next.comment = edit.comment.value || undefined;
+  if (edit.labels) {
+    const labels =
+      "set" in edit.labels
+        ? edit.labels.set
+        : applyLabelChanges(t.labels ?? [], edit.labels.add, edit.labels.remove);
+    next.labels = labels.length ? labels : undefined;
+  }
+  return next;
+}
 
-export const setCustomDate = (transactionId: string, date: string | undefined) =>
-  patchTransactions([transactionId], (t) => ({ ...t, customDate: date }));
-export const batchSetCustomDate = (transactionIds: string[], date: string | undefined) =>
-  patchTransactions(transactionIds, (t) => ({ ...t, customDate: date }));
-
-export const setExcludeFromCalculations = (transactionId: string, value: boolean) =>
-  patchTransactions([transactionId], (t) => ({ ...t, excludeFromCalculations: value }));
-export const batchSetExcludeFromCalculations = (transactionIds: string[], value: boolean) =>
-  patchTransactions(transactionIds, (t) => ({ ...t, excludeFromCalculations: value }));
-
-export const setComment = (transactionId: string, comment: string | undefined) =>
-  patchTransactions([transactionId], (t) => ({ ...t, comment: comment || undefined }));
-export const batchSetComment = (transactionIds: string[], comment: string | undefined) =>
-  patchTransactions(transactionIds, (t) => ({ ...t, comment: comment || undefined }));
-
-export const setLabels = (transactionId: string, labels: string[]) =>
-  patchTransactions([transactionId], (t) => ({ ...t, labels: labels.length ? labels : undefined }));
-
-export const batchUpdateLabels = (transactionIds: string[], add: string[], remove: string[]) =>
-  patchTransactions(transactionIds, (t) => {
-    const labels = applyLabelChanges(t.labels ?? [], add, remove);
-    return { ...t, labels: labels.length ? labels : undefined };
-  });
+/** Applies one edit to every given transaction, in a single IndexedDB transaction. */
+export const editTransactions = (transactionIds: string[], edit: TransactionEdit) =>
+  patchTransactions(transactionIds, (t) => applyEdit(t, edit));
 
 /** Renames a label on every transaction that has it (merging into an existing label of
  *  that name). Returns the spelling written, or "" when the new name is blank. */
