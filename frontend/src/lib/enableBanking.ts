@@ -1,7 +1,7 @@
 import { loadKey, mintJwt } from "./auth";
 import { getSetting } from "./settings";
 import { makeTransactionId, normalizeForMatch, type Transaction } from "./types";
-import { asArray, asRecord, isRecord, optString, reqString } from "./validate";
+import { asArray, asRecord, isRecord, optString, reqString, ValidationError } from "./validate";
 
 export class ProxyNetworkError extends Error {
   constructor() {
@@ -96,7 +96,20 @@ export async function initiateAuth(params: InitiateAuthParams): Promise<string> 
     }),
   });
   const data = asRecord(await res.json(), "auth-respons");
-  return reqString(data.url, "url");
+  return httpsUrl(reqString(data.url, "url"));
+}
+
+// The consent URL comes back through the proxy and the tab is sent straight
+// to it, so a misbehaving proxy must not be able to redirect anywhere but https.
+export function httpsUrl(url: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new ValidationError("Ugyldig data: url er ikke en gyldig adresse.");
+  }
+  if (parsed.protocol !== "https:") throw new ValidationError("Ugyldig data: url må bruke https.");
+  return url;
 }
 
 export interface SessionResult {
