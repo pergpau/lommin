@@ -36,6 +36,7 @@ export const setCustomDate = wrap(store.setCustomDate);
 export const batchSetCustomDate = wrap(store.batchSetCustomDate);
 export const setComment = wrap(store.setComment);
 export const batchSetComment = wrap(store.batchSetComment);
+export const setLabels = wrap(store.setLabels);
 export const deleteTransaction = wrap(store.deleteTransaction);
 export const batchDeleteTransactions = wrap(store.batchDeleteTransactions);
 export const deleteAccount = wrap(store.deleteAccount);

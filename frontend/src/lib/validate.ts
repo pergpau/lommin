@@ -52,6 +52,7 @@ export interface SyncedSettings {
   dismissedPairs: string[];
 }
 
+import { cleanLabels } from "./labels";
 import type { Account, AccountSource, SyncCursor, Transaction } from "./types";
 
 export interface ImportData {
@@ -102,6 +103,12 @@ function validateAccount(v: unknown, i: number): Account {
   };
 }
 
+function optLabels(v: unknown): string[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const labels = cleanLabels(v.filter((s): s is string => typeof s === "string"));
+  return labels.length ? labels : undefined;
+}
+
 function validateTransaction(v: unknown, i: number): Transaction {
   const t = asRecord(v, `transaction[${i}]`);
   const amount = optNumber(t.amount);
@@ -125,6 +132,7 @@ function validateTransaction(v: unknown, i: number): Transaction {
     categoryId: optNumber(t.categoryId),
     excludeFromCalculations: t.excludeFromCalculations === true,
     comment: optString(t.comment),
+    labels: optLabels(t.labels),
     to_bban: optString(t.to_bban),
     from_bban: optString(t.from_bban),
     raw: isRecord(t.raw) ? t.raw : {},

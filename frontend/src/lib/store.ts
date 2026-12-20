@@ -104,6 +104,7 @@ export async function upsertTransactions(txns: Transaction[]): Promise<string[]>
         excludeFromCalculations: existing.excludeFromCalculations ?? false,
         customDate: existing.customDate,
         comment: existing.comment,
+        labels: existing.labels,
       });
     } else {
       const softMatchId = softKeyIndex.get(txSoftKey(t));
@@ -118,6 +119,7 @@ export async function upsertTransactions(txns: Transaction[]): Promise<string[]>
           excludeFromCalculations: softMatch.excludeFromCalculations ?? false,
           customDate: softMatch.customDate,
           comment: softMatch.comment,
+          labels: softMatch.labels,
         });
       } else {
         inserted.push(t.id);
@@ -199,6 +201,9 @@ export const setComment = (transactionId: string, comment: string | undefined) =
   patchTransactions([transactionId], (t) => ({ ...t, comment: comment || undefined }));
 export const batchSetComment = (transactionIds: string[], comment: string | undefined) =>
   patchTransactions(transactionIds, (t) => ({ ...t, comment: comment || undefined }));
+
+export const setLabels = (transactionId: string, labels: string[]) =>
+  patchTransactions([transactionId], (t) => ({ ...t, labels: labels.length ? labels : undefined }));
 
 export const deleteTransaction = (transactionId: string) => removeTransactions([transactionId]);
 export const batchDeleteTransactions = (transactionIds: string[]) =>

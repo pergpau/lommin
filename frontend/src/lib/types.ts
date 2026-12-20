@@ -74,6 +74,7 @@ export interface Transaction {
   categoryId?: number;
   excludeFromCalculations: boolean;
   comment?: string;
+  labels?: string[];
   to_bban?: string;
   from_bban?: string;
   matchDescription?: string;

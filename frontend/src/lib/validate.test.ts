@@ -6,6 +6,7 @@ import {
   optNumber,
   optString,
   reqString,
+  validateImportData,
   ValidationError,
 } from "./validate";
 
@@ -57,5 +58,20 @@ describe("reqString", () => {
     expect(() => reqString("", "f")).toThrow(ValidationError);
     expect(() => reqString(undefined, "f")).toThrow(/f/);
     expect(() => reqString(5, "f")).toThrow(ValidationError);
+  });
+});
+
+describe("validateImportData transaction labels", () => {
+  const labelsOf = (labels: unknown) =>
+    validateImportData({ transactions: [{ id: "a::1", accountUid: "a", amount: 1, labels }] })
+      .transactions[0].labels;
+
+  it("keeps strings, normalizes and removes duplicates", () => {
+    expect(labelsOf([" Ferie ", 5, "ferie", null, "Hytta"])).toEqual(["Ferie", "Hytta"]);
+  });
+  it("is undefined when missing, invalid or empty", () => {
+    expect(labelsOf(undefined)).toBeUndefined();
+    expect(labelsOf("Ferie")).toBeUndefined();
+    expect(labelsOf(["  "])).toBeUndefined();
   });
 });
