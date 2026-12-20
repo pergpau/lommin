@@ -28,7 +28,7 @@
   },
   "backup": {
     "title": "Save and restore",
-    "description": "Back up your data encrypted. The password never leaves your device.",
+    "description": "Back up your data. Set a password to encrypt the backup; the password never leaves your device. Without one, the backup is not protected.",
     "methodDrive": "Google Drive",
     "methodFile": "Local file",
     "usePassword": "Use password to encrypt data",

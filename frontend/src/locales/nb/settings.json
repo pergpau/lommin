@@ -28,7 +28,7 @@
   },
   "backup": {
     "title": "Lagre og gjenopprett",
-    "description": "Sikkerhetskopier dataene dine kryptert. Passordet forlater aldri enheten.",
+    "description": "Sikkerhetskopier dataene dine. Sett et passord for å kryptere sikkerhetskopien; passordet forlater aldri enheten. Uten passord er sikkerhetskopien ubeskyttet.",
     "methodDrive": "Google Drive",
     "methodFile": "Lokal fil",
     "usePassword": "Bruk passord for å kryptere data",

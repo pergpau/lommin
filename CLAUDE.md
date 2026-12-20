@@ -159,7 +159,7 @@ To add a new Enable Banking endpoint, add a regex to `PATH_ALLOWLIST` in `worker
 
 - The `.pem` key is imported as `extractable: false` — raw bytes are unrecoverable from JS after import.
 - The proxy never receives the `.pem`; it only sees the already-signed JWT (5-min validity).
-- Encrypted sync files use AES-GCM with PBKDF2-derived keys; the plaintext never leaves the device.
+- Backup files (file and Drive) use AES-GCM with PBKDF2-derived keys. Only a backup made with a password is confidential: without one (the default, and the only mode Drive autosave runs in) the key is derived from an empty passphrase, so anyone holding the file can decrypt it.
 - The `_headers` file (in `frontend/public/`) sets CSP `connect-src 'self' https:` — any HTTPS proxy origin is allowed, so no edit is needed when the proxy URL changes. Tighten it only if you want a stricter per-origin allowlist.
 
 ## Icons

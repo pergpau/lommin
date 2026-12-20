@@ -20,7 +20,7 @@
     },
     "dataPortability": {
       "heading": "Data portability",
-      "body": "You can export all your data at any time via Settings. Exports are encrypted with a passphrase you choose. You can import a backup to restore your data on any device."
+      "body": "You can export all your data at any time via Settings. If you set a password, exports are encrypted with it; without a password the file is not protected and anyone who gets hold of it can read it. You can import a backup to restore your data on any device."
     },
     "proxy": {
       "heading": "The proxy and your access token",
@@ -28,14 +28,14 @@
     },
     "googleDrive": {
       "heading": "Google Drive backup (optional)",
-      "body1": "If you enable Google Drive backup under Settings, Lommin uploads a single encrypted file (<mono>lommin-backup.enc</mono>) to your Google Drive's hidden app data folder. This folder is only visible to Lommin — it does not appear in your regular Drive.",
-      "body2": "The file is encrypted with <mono>AES-GCM</mono> before upload. Google never sees the plaintext. Lommin requests only the <mono>drive.appdata</mono> scope and cannot see or modify any other files in your Drive.",
+      "body1": "If you enable Google Drive backup under Settings, Lommin uploads a single backup file (<mono>lommin-backup.enc</mono>) to your Google Drive's hidden app data folder. This folder is only visible to Lommin — it does not appear in your regular Drive.",
+      "body2": "If you set a backup password, the file is encrypted with <mono>AES-GCM</mono> before upload and Google cannot read it. Without a password (required for automatic Drive backup), the file is not protected, and Google or anyone with access to your Google account can read its contents. Lommin requests only the <mono>drive.appdata</mono> scope and cannot see or modify any other files in your Drive.",
       "body3": "\"Delete Everything\" in Settings removes all local data and the Google access token, but does <strong>not</strong> delete the backup file from Google Drive. To remove it completely, delete Lommin's app data via your <googleLink>Google account settings</googleLink>. <termsLink>Google's terms of service</termsLink> apply to your use of Google Drive."
     },
     "thirdParty": {
       "heading": "Third-party services",
       "enableBanking": "<strong>Enable Banking</strong> — Lommin communicates with Enable Banking's API on your behalf. Your bank data — account details, transactions and balances — flows through the CORS proxy described above and is stored only in your browser. Your use of the API is governed by <termsLink>Enable Banking's terms of service</termsLink> and their <privacyLink>privacy policy</privacyLink>; they may change the API or terms at any time, and Lommin cannot guarantee continued bank connectivity.",
-      "google": "<strong>Google</strong> — If you use Google Drive backup, your encrypted backup file is stored in Google Drive (see above). Additionally, Lommin loads the Geist font from Google Fonts, which means Google receives your IP address for the font request. See <googleLink>Google's privacy policy</googleLink>."
+      "google": "<strong>Google</strong> — If you use Google Drive backup, your backup file is stored in Google Drive (see above). Additionally, Lommin loads the Geist font from Google Fonts, which means Google receives your IP address for the font request. See <googleLink>Google's privacy policy</googleLink>."
     },
     "openSource": {
       "heading": "Open source",
