@@ -39,38 +39,46 @@ function RowBadge({ tone, children }: { tone: RowBadgeTone; children: React.Reac
   return <span className={`shrink-0 ${ROW_BADGE} ${ROW_BADGE_TONE[tone]}`}>{children}</span>;
 }
 
-// First label plus a "+N" count, so the description keeps most of the row.
-// With onClick, the first label is a button that filters the list by it.
+const MAX_SHOWN_LABELS = 2;
+
+// Up to MAX_SHOWN_LABELS labels plus a "+N" count, so the description keeps most of the row.
 function LabelBadges({ labels, onClick }: { labels: string[]; onClick?: (label: string) => void }) {
+  const shown = labels.slice(0, MAX_SHOWN_LABELS);
+  const hidden = labels.length - shown.length;
+  return (
+    <span className="flex items-center gap-1 min-w-0 shrink" title={labels.join(", ")}>
+      {shown.map((label) => (
+        <LabelBadge key={label} label={label} onClick={onClick} />
+      ))}
+      {hidden > 0 && <RowBadge tone="neutral">+{hidden}</RowBadge>}
+    </span>
+  );
+}
+
+// With onClick, the badge is a button that filters the list by the label.
+function LabelBadge({ label, onClick }: { label: string; onClick?: (label: string) => void }) {
   const { t } = useTranslation("transactions");
-  const [first, ...rest] = labels;
   const badgeClass = `inline-flex items-center gap-1 min-w-0 max-w-[8rem] ${ROW_BADGE} ${ROW_BADGE_TONE.neutral}`;
   const content = (
     <>
       <FontAwesomeIcon icon={faTag} className="w-2 h-2 shrink-0" />
-      <span className="truncate">{first}</span>
+      <span className="truncate">{label}</span>
     </>
   );
+  if (!onClick) return <span className={badgeClass}>{content}</span>;
   return (
-    <span className="flex items-center gap-1 min-w-0 shrink" title={labels.join(", ")}>
-      {onClick ? (
-        <button
-          className={`${badgeClass} hover:text-accent hover:border-accent/40 transition-colors`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onClick(first);
-          }}
-          // Keep Enter/Space from also opening the row's detail.
-          onKeyDown={(e) => e.stopPropagation()}
-          aria-label={t("labelFilter.filterBy", { label: first })}
-        >
-          {content}
-        </button>
-      ) : (
-        <span className={badgeClass}>{content}</span>
-      )}
-      {rest.length > 0 && <RowBadge tone="neutral">+{rest.length}</RowBadge>}
-    </span>
+    <button
+      className={`${badgeClass} hover:text-accent hover:border-accent/40 transition-colors`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick(label);
+      }}
+      // Keep Enter/Space from also opening the row's detail.
+      onKeyDown={(e) => e.stopPropagation()}
+      aria-label={t("labelFilter.filterBy", { label })}
+    >
+      {content}
+    </button>
   );
 }
 
