@@ -72,6 +72,7 @@ The app is a React 19 SPA with React Router v7, Tailwind CSS, and no state manag
 | `googleDrive.ts`         | Google Drive backup/restore using `drive.appdata` scope; `DriveAuthError` for token expiry                                                                                                                               |
 | `spiirImport.ts`         | Parse Spiir ZIP export → Accounts + Transactions; maps Spiir category IDs to own IDs                                                                                                                                     |
 | `csvImport.ts`           | Parse generic CSV export → transaction drafts, with auto-categorization via `autoCategorize.ts`                                                                                                                          |
+| `labels.ts`              | Free-text transaction labels ("merkelapper"): `normalizeLabel`, `collectLabels` (all labels in use), `withLabel`/`renameLabel`/`withoutLabel` reusing an existing label's spelling                                       |
 | `transfers.ts`           | `detectTransfers()` — greedy same-amount opposite-sign matcher across accounts (±3 days)                                                                                                                                 |
 | `duplicates.ts`          | Heuristics to flag likely-duplicate transactions (same-day/near-day, food-category, etc.)                                                                                                                                |
 | `similarTransactions.ts` | `findSimilarUncategorized()` — finds other uncategorized transactions matching by creditor, bban pair, or auto-categorize rule                                                                                           |
@@ -118,7 +119,7 @@ Import all data operations from `src/lib/data.ts` — never import `store.ts` di
 
 `Account.sources: AccountSource[]` — each account can have multiple sources. `AccountSource.type` is `"enableBanking" | "spiir" | "demo"`. Use `getEnableBankingSource(acc)` to get the Enable Banking source. Before creating an account from an external source, call `findMatchingAccount(existing, identity)` so the same real-world account is not stored twice. Spiir and demo accounts have no signing key requirement.
 
-`Transaction` additional fields beyond the Enable Banking basics: `categoryId` (number), `excludeFromCalculations` (boolean), `comment` (string), `customDate` (string), `to_bban`, `from_bban`, `matchDescription`.
+`Transaction` additional fields beyond the Enable Banking basics: `categoryId` (number), `excludeFromCalculations` (boolean), `comment` (string), `labels` (string[], free-text, max 30 chars, case-insensitively unique), `customDate` (string), `to_bban`, `from_bban`, `matchDescription`.
 
 ### Demo mode
 
@@ -126,7 +127,7 @@ Import all data operations from `src/lib/data.ts` — never import `store.ts` di
 
 ### Testing
 
-Unit tests use Vitest (`npm run test`). Test files live alongside source: `*.test.ts`. Existing tests: `auth.test.ts`, `autoCategorize.test.ts`, `backup.test.ts`, `cryptoFile.test.ts`, `csvImport.test.ts`, `similarTransactions.test.ts`, `spiirImport.test.ts`, `store.test.ts`, `transactionView.test.ts`, `transfers.test.ts`, `types.test.ts`, `validate.test.ts`.
+Unit tests use Vitest (`npm run test`). Test files live alongside source: `*.test.ts`. Existing tests: `auth.test.ts`, `autoCategorize.test.ts`, `backup.test.ts`, `cryptoFile.test.ts`, `csvImport.test.ts`, `labels.test.ts`, `similarTransactions.test.ts`, `spiirImport.test.ts`, `store.test.ts`, `transactionView.test.ts`, `transfers.test.ts`, `types.test.ts`, `validate.test.ts`.
 
 Do not start the dev server or drive the app in a browser to test changes — the user does this themselves. Rely on `npm run build`, `npm run lint`, and `npm run test` to verify correctness.
 
