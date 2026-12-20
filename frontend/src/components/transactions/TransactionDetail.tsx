@@ -10,10 +10,13 @@ import {
   setComment,
   setCustomDate,
   setExcludeFromCalculations,
+  setLabels,
 } from "../../lib/data";
-import { getAccounts, type Account, type Transaction } from "../../lib/data";
+import { getAccounts, getAllTransactions, type Account, type Transaction } from "../../lib/data";
+import { collectLabels } from "../../lib/labels";
 import BottomSheet from "../ui/BottomSheet";
 import DeleteConfirmModal from "../ui/DeleteConfirmModal";
+import LabelEditor from "./LabelEditor";
 
 interface TransactionDetailProps {
   transaction: Transaction;
@@ -40,6 +43,10 @@ export default function TransactionDetail({
   useEffect(() => {
     void getAccounts().then((all) => setAccount(all.find((a) => a.uid === tx.accountUid)));
   }, [tx.accountUid]);
+  const [knownLabels, setKnownLabels] = useState<string[]>([]);
+  useEffect(() => {
+    void getAllTransactions().then((all) => setKnownLabels(collectLabels(all)));
+  }, []);
   const resolved = resolveCategory(tx.categoryId);
   const subCat = resolved?.sub;
   const mainCat = resolved?.main;
@@ -271,6 +278,17 @@ export default function TransactionDetail({
                 subCat={subCat}
                 mainCat={mainCat}
                 onClick={onOpenCategoryPicker ? () => onOpenCategoryPicker(tx) : undefined}
+              />
+            </div>
+
+            <div className="flex items-start justify-between px-6 py-3">
+              <span className="text-muted text-xs shrink-0 mr-4 py-1">
+                {t("transactions:detail.labels")}
+              </span>
+              <LabelEditor
+                labels={tx.labels}
+                knownLabels={knownLabels}
+                onChange={(labels) => void setLabels(tx.id, labels).then(() => onMutated?.())}
               />
             </div>
 
