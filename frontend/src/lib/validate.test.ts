@@ -7,6 +7,7 @@ import {
   optString,
   reqString,
   validateImportData,
+  validateSyncedSettings,
   ValidationError,
 } from "./validate";
 
@@ -73,5 +74,16 @@ describe("validateImportData transaction labels", () => {
     expect(labelsOf(undefined)).toBeUndefined();
     expect(labelsOf("Ferie")).toBeUndefined();
     expect(labelsOf(["  "])).toBeUndefined();
+  });
+});
+
+describe("validateSyncedSettings", () => {
+  it("accepts only known backup methods, defaulting to drive", () => {
+    expect(validateSyncedSettings({ backupMethod: "file" }).backupMethod).toBe("file");
+    expect(validateSyncedSettings({ backupMethod: "drive" }).backupMethod).toBe("drive");
+    expect(validateSyncedSettings({ backupMethod: "evil" }).backupMethod).toBe("drive");
+  });
+  it("tolerates a missing proxy URL", () => {
+    expect(validateSyncedSettings({}).proxyUrl).toBe("");
   });
 });

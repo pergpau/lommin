@@ -46,7 +46,7 @@ export function reqString(v: unknown, what: string): string {
 export interface SyncedSettings {
   proxyUrl: string;
   lookbackDays: number;
-  backupMethod: string;
+  backupMethod: "drive" | "file";
   driveAutosave: boolean;
   usePassphrase: boolean;
   dismissedPairs: string[];
@@ -161,9 +161,9 @@ export function validateImportData(data: unknown): ImportData {
 export function validateSyncedSettings(v: unknown): SyncedSettings {
   const s = asRecord(v, "settings");
   return {
-    proxyUrl: reqString(s.proxyUrl, "settings.proxyUrl"),
+    proxyUrl: optString(s.proxyUrl) ?? "",
     lookbackDays: optNumber(s.lookbackDays) ?? 90,
-    backupMethod: optString(s.backupMethod) ?? "drive",
+    backupMethod: s.backupMethod === "file" ? "file" : "drive",
     driveAutosave: s.driveAutosave === true,
     usePassphrase: s.usePassphrase === true,
     dismissedPairs: Array.isArray(s.dismissedPairs)

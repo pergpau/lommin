@@ -128,7 +128,7 @@ Import all data operations from `src/lib/data.ts` — never import `store.ts` di
 
 ### Testing
 
-Unit tests use Vitest (`npm run test`). Test files live alongside source: `*.test.ts`. Existing tests: `auth.test.ts`, `autoCategorize.test.ts`, `backup.test.ts`, `cryptoFile.test.ts`, `csvImport.test.ts`, `labels.test.ts`, `similarTransactions.test.ts`, `spiirImport.test.ts`, `store.test.ts`, `transactionView.test.ts`, `transfers.test.ts`, `types.test.ts`, `validate.test.ts`.
+Unit tests use Vitest (`npm run test`). Test files live alongside source: `*.test.ts`. Existing tests: `auth.test.ts`, `autoCategorize.test.ts`, `backup.test.ts`, `cryptoFile.test.ts`, `csvImport.test.ts`, `labels.test.ts`, `similarTransactions.test.ts`, `settings.test.ts`, `spiirImport.test.ts`, `store.test.ts`, `transactionView.test.ts`, `transfers.test.ts`, `types.test.ts`, `validate.test.ts`.
 
 Do not start the dev server or drive the app in a browser to test changes — the user does this themselves. Rely on `npm run build`, `npm run lint`, and `npm run test` to verify correctness.
 

@@ -219,11 +219,19 @@ export async function getSyncedSettings(): Promise<SyncedSettings> {
   };
 }
 
+// A backup only fills in a missing proxy URL, never replaces one. Every sync
+// sends a signed JWT through the proxy, so a crafted backup that swapped it
+// would hand an attacker a replayable token on every sync.
+export function restoredProxyUrl(local: string, fromBackup: string): string {
+  return local || fromBackup;
+}
+
 export async function applySyncedSettings(s: SyncedSettings): Promise<void> {
+  const localProxyUrl = await getSetting("proxyUrl");
   await Promise.all([
-    setSetting("proxyUrl", s.proxyUrl),
+    setSetting("proxyUrl", restoredProxyUrl(localProxyUrl, s.proxyUrl)),
     setSetting("lookbackDays", s.lookbackDays),
-    setSetting("backupMethod", s.backupMethod as "drive" | "file"),
+    setSetting("backupMethod", s.backupMethod),
     setSetting("driveAutosave", s.driveAutosave),
     setSetting("usePassphrase", s.usePassphrase),
     dismissAllPairs(s.dismissedPairs),
