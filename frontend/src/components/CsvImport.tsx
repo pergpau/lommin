@@ -14,8 +14,8 @@ import {
   type CsvTransactionDraft,
   type ParseError,
 } from "../lib/csvImport";
-import { importAll, saveAccount } from "../lib/data";
-import { getAccounts, type Account } from "../lib/data";
+import { getAccounts, saveAccount, type Account } from "../lib/data";
+import { ingestTransactions } from "../lib/ingest";
 import { MAX_IMPORT_BYTES } from "../constants";
 
 type Step = "idle" | "preview" | "importing";
@@ -94,11 +94,9 @@ export default function CsvImportPanel() {
       }
 
       const transactions = buildCsvTransactions(drafts, accountUid, accountCurrency);
-      const { inserted, skipped } = await importAll({
-        accounts: [],
-        transactions,
-        cursors: [],
-      });
+      const { insertedIds } = await ingestTransactions(transactions);
+      const inserted = insertedIds.length;
+      const skipped = transactions.length - inserted;
 
       const skipNote = skipped > 0 ? t("csvImport.skipNote", { skipped }) : "";
       showSnackbar(t("csvImport.success", { count: inserted, skipNote }), "ok");

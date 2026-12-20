@@ -1,9 +1,8 @@
 import JSZip from "jszip";
 import { normalizeForMatch, type Account, type Transaction } from "./types";
-import { guessCategory } from "./autoCategorize";
 
 // Maps Spiir subcategory IDs (from CategoryId / SubcategoryId columns) to own category IDs.
-// Spiir IDs not listed here are treated as unrecognised and fall back to guessCategory().
+// Spiir IDs not listed here are treated as unrecognised and left for ingestion to categorize.
 const SPIIR_CATEGORY_MAP: Record<number, number> = {
   // --- Skjul / Ekskluder ---
   100: 100, // Overføring
@@ -333,7 +332,7 @@ export function buildImportPayload(
         splitGroupId: f[idx["SplitGroupId"]],
       },
     };
-    tx.categoryId = mapSpiirCategory(parsedCsvCategoryId) ?? guessCategory(tx);
+    tx.categoryId = mapSpiirCategory(parsedCsvCategoryId);
     transactions.push(tx);
   }
 
@@ -542,9 +541,7 @@ export async function buildImportPayloadFromZip(
         splitGroupId: f[pIdx["SplitGroupId"]],
       },
     };
-    tx.categoryId =
-      mapSpiirCategory(!isNaN(parsedCategoryId) ? parsedCategoryId : undefined) ??
-      guessCategory(tx);
+    tx.categoryId = mapSpiirCategory(!isNaN(parsedCategoryId) ? parsedCategoryId : undefined);
     transactions.push(tx);
   }
 

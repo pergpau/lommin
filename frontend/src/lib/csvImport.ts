@@ -1,5 +1,4 @@
 import { makeTransactionId, type Transaction } from "./types";
-import { guessCategory } from "./autoCategorize";
 
 export interface CsvTransactionDraft {
   entryReference: string;
@@ -167,7 +166,7 @@ export function buildCsvTransactions(
 ): Transaction[] {
   return drafts.map((d) => {
     const currency = d.currency ?? accountCurrency;
-    const t: Transaction = {
+    return {
       id: makeTransactionId(accountUid, d.entryReference),
       accountUid,
       entryReference: d.entryReference,
@@ -181,9 +180,6 @@ export function buildCsvTransactions(
       excludeFromCalculations: false,
       raw: d.raw,
     };
-    const cat = guessCategory(t);
-    if (cat !== undefined) t.categoryId = cat;
-    return t;
   });
 }
 

@@ -1,7 +1,8 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MAX_IMPORT_BYTES } from "../constants";
-import { findMatchingAccount, getAccounts, importAll, type Account } from "../lib/data";
+import { findMatchingAccount, getAccounts, saveAccount, type Account } from "../lib/data";
+import { ingestTransactions } from "../lib/ingest";
 import {
   buildImportPayload,
   buildImportPayloadFromZip,
@@ -101,7 +102,10 @@ export default function SpiirImportPanel({ onSuccess }: Props) {
         spiirMode === "zip"
           ? await buildImportPayloadFromZip(spiirZipBuf!, accountMap)
           : buildImportPayload(spiirText, accountMap);
-      const { inserted, skipped } = await importAll({ ...payload, cursors: [] });
+      for (const acc of payload.accounts) await saveAccount(acc);
+      const { insertedIds } = await ingestTransactions(payload.transactions);
+      const inserted = insertedIds.length;
+      const skipped = payload.transactions.length - inserted;
       const skipNote = skipped > 0 ? t("spiirImport.skipNote", { skipped }) : "";
       showSnackbar(
         t("spiirImport.success", { count: spiirAccounts.length, txCount: inserted, skipNote }),
