@@ -43,6 +43,11 @@ const TABS: Tab[] = ["categories", "transactions", "accounts"];
 type DashboardView = "personal" | "shared";
 const VIEW_STORAGE_KEY = "dashboardView";
 
+async function hasVisibleDuplicates(): Promise<boolean> {
+  const [all, dismissed] = await Promise.all([getAllTransactions(), getDismissedPairs()]);
+  return filterVisiblePairs(detectDuplicatePairs(all), new Set(dismissed)).length > 0;
+}
+
 export default function Dashboard() {
   const { t } = useTranslation(["dashboard", "common"]);
   const navigate = useNavigate();
@@ -83,19 +88,6 @@ export default function Dashboard() {
     hasSetting("backupMethod").then(setHasBackupMethod);
   }, []);
 
-  const handleQuickSaveClick = useCallback(() => {
-    if (!hasBackupMethod) {
-      navigate("/settings#backup");
-      return;
-    }
-    if (usePassphrase) {
-      setDashDialog(true);
-    } else {
-      void handleQuickSave("");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasBackupMethod, usePassphrase, navigate]);
-
   const handleQuickSave = useCallback(
     async (passphrase: string) => {
       setDashDialog(false);
@@ -120,6 +112,18 @@ export default function Dashboard() {
     },
     [backupMethod, navigate, showSnackbar, t, saveFlash],
   );
+
+  const handleQuickSaveClick = useCallback(() => {
+    if (!hasBackupMethod) {
+      navigate("/settings#backup");
+      return;
+    }
+    if (usePassphrase) {
+      setDashDialog(true);
+    } else {
+      void handleQuickSave("");
+    }
+  }, [hasBackupMethod, usePassphrase, navigate, handleQuickSave]);
 
   const exitDemo = useCallback(async () => {
     setExitingDemo(true);
@@ -173,9 +177,7 @@ export default function Dashboard() {
   const [showDuplicatesBanner, setShowDuplicatesBanner] = useState(false);
 
   const checkAndShowDuplicatesBanner = useCallback(async () => {
-    const [all, dismissed] = await Promise.all([getAllTransactions(), getDismissedPairs()]);
-    const visible = filterVisiblePairs(detectDuplicatePairs(all), new Set(dismissed));
-    if (visible.length > 0) setShowDuplicatesBanner(true);
+    if (await hasVisibleDuplicates()) setShowDuplicatesBanner(true);
   }, []);
 
   const syncAll = useCallback(
@@ -185,7 +187,9 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!location.state?.checkDuplicates) return;
-    void checkAndShowDuplicatesBanner();
+    void hasVisibleDuplicates().then((has) => {
+      if (has) setShowDuplicatesBanner(true);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
