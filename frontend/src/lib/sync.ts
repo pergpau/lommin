@@ -1,14 +1,9 @@
 import { t } from "i18next";
-import { bbanKey, guessCategory } from "./autoCategorize";
 import {
-  getAccounts,
-  getAllTransactions,
   getEnableBankingSource,
   getSyncCursor,
   saveAccount,
   setSyncCursor,
-  tagTransferCategory,
-  upsertTransactions,
   type Account,
   type Transaction,
 } from "./data";
@@ -18,8 +13,8 @@ import {
   ProxyNetworkError,
   SessionExpiredError,
 } from "./enableBanking";
+import { ingestTransactions } from "./ingest";
 import { getSetting } from "./settings";
-import { detectTransfers } from "./transfers";
 
 function dateFromDaysAgo(days: number): string {
   const d = new Date();
@@ -102,7 +97,6 @@ export async function syncAccounts(
   onProgress?: (msg: string) => void,
   forcedDateFrom?: string,
 ): Promise<SyncResult> {
-  const insertedIds: string[] = [];
   const errors: SyncResult["errors"] = [];
 
   const results = await Promise.all(
@@ -134,36 +128,10 @@ export async function syncAccounts(
     }
   }
 
-  // Detect transfers across the combined new+existing set before categorizing anything,
-  // so a transfer where both legs are being synced for the first time (across two
-  // different accounts, in the same operation) is still recognized and takes priority
-  // over creditor/bban history and rule matching.
-  const existing = await getAllTransactions();
-  const ownBbans = new Set(
-    (await getAccounts()).map((a) => a.bban).filter((b): b is string => !!b),
-  );
-  const creditorHistory = new Map<string, number>();
-  const bbanHistory = new Map<string, number>();
-  for (const t of existing) {
-    if (t.creditorName && t.categoryId !== undefined)
-      creditorHistory.set(t.creditorName, t.categoryId);
-    if (t.categoryId !== undefined) {
-      const key = bbanKey(t, ownBbans);
-      if (key) bbanHistory.set(key, t.categoryId);
-    }
-  }
-  const allNewTxns = ok.flatMap((r) => r.fetched.txns);
-  const transferIds = detectTransfers([...existing, ...allNewTxns]);
+  const { insertedIds } = await ingestTransactions(ok.flatMap((r) => r.fetched.txns));
 
   for (const { fetched, acc } of ok) {
     const { txns, balance } = fetched;
-    const categorized = txns.map((tx) => ({
-      ...tx,
-      categoryId:
-        tx.categoryId ?? guessCategory(tx, creditorHistory, bbanHistory, transferIds, ownBbans),
-    }));
-    insertedIds.push(...(await upsertTransactions(categorized)));
-
     if (balance !== undefined) {
       await saveAccount({ ...acc, balance, balanceFetchedAt: Date.now() });
     }
@@ -177,9 +145,6 @@ export async function syncAccounts(
       if (latest) await setSyncCursor(acc.uid, latest);
     }
   }
-
-  const allTxns = await getAllTransactions();
-  await tagTransferCategory(detectTransfers(allTxns));
 
   return { insertedIds, errors };
 }
