@@ -15,9 +15,14 @@ export function useDriveSync() {
   const { showSnackbar, hideSnackbar } = useSnackbar();
   const { t } = useTranslation("common");
   const inFlight = useRef(false);
-  const [pendingRestore, setPendingRestore] = useState<RestorePlan | null>(null);
+  const [pendingRestore, setPendingRestoreState] = useState<RestorePlan | null>(null);
+  // Mirrors pendingRestore for the callbacks, which must not change identity
+  // with it: attemptSync is the visibility listener's dependency.
   const pendingRef = useRef<RestorePlan | null>(null);
-  pendingRef.current = pendingRestore;
+  const setPendingRestore = useCallback((plan: RestorePlan | null) => {
+    pendingRef.current = plan;
+    setPendingRestoreState(plan);
+  }, []);
   const declinedDriveVersion = useRef<number | null>(null);
 
   const restoreNow = useCallback(
@@ -28,7 +33,8 @@ export function useDriveSync() {
     [showSnackbar, t],
   );
 
-  const attemptSync = useCallback(async () => {
+  // Resolves to a restore plan that needs the user's confirmation, if any.
+  const attemptSync = useCallback(async (): Promise<RestorePlan | undefined> => {
     if (isOAuthCallbackContext()) return;
     // Focus returning from an open consent popup fires visibilitychange; that
     // must not start a second renewal racing the one the user is completing.
@@ -51,8 +57,7 @@ export function useDriveSync() {
 
       if (plan.warnFewerTransactions) {
         hideSnackbar();
-        setPendingRestore(plan);
-        return;
+        return plan;
       }
 
       await restoreNow(plan);
@@ -77,27 +82,31 @@ export function useDriveSync() {
     } catch {
       showSnackbar(t("sync.error"), "error");
     }
-  }, [restoreNow, showSnackbar, t]);
+  }, [restoreNow, showSnackbar, t, setPendingRestore]);
 
   const dismissRestore = useCallback(() => {
     const pending = pendingRef.current;
     if (pending) declinedDriveVersion.current = pending.backupSavedAt;
     setPendingRestore(null);
-  }, []);
+  }, [setPendingRestore]);
 
   useEffect(() => {
-    void attemptSync();
+    const run = () =>
+      void attemptSync().then((plan) => {
+        if (plan) setPendingRestore(plan);
+      });
+    run();
 
     const handleVisibility = () => {
-      if (document.visibilityState === "visible") void attemptSync();
+      if (document.visibilityState === "visible") run();
     };
     document.addEventListener("visibilitychange", handleVisibility);
-    window.addEventListener("lommin:drive-token-updated", attemptSync);
+    window.addEventListener("lommin:drive-token-updated", run);
     return () => {
       document.removeEventListener("visibilitychange", handleVisibility);
-      window.removeEventListener("lommin:drive-token-updated", attemptSync);
+      window.removeEventListener("lommin:drive-token-updated", run);
     };
-  }, [attemptSync]);
+  }, [attemptSync, setPendingRestore]);
 
   return { pendingRestore, confirmRestore, dismissRestore };
 }
