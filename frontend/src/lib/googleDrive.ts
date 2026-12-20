@@ -12,8 +12,10 @@ export const GOOGLE_OAUTH_CHANNEL = "google-oauth";
 // True inside the OAuth popup/hidden-iframe that IS the redirect_uri target —
 // used to stop the app instance loaded there from running its own background
 // sync (which would otherwise recurse: iframe spawns iframe spawns iframe).
+// Goes by the path alone: window.opener is also set when any other site opens
+// the app with window.open, which would wrongly switch background sync off.
 export function isOAuthCallbackContext(): boolean {
-  return !!window.opener || window.location.pathname === "/oauth/google";
+  return window.location.pathname === "/oauth/google";
 }
 
 // An auth flow owns the tab's attention while it runs: the popup is waiting on
