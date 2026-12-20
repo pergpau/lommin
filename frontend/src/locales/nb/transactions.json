@@ -101,6 +101,10 @@
     "matchHint": {
       "any": "Vis transaksjoner med minst én av merkelappene",
       "all": "Vis bare transaksjoner med alle merkelappene"
-    }
+    },
+    "rename": "Gi nytt navn til «{{label}}»",
+    "delete": "Slett «{{label}}»",
+    "deleteTitle": "Slette merkelappen «{{label}}»?",
+    "deleteBody": "Merkelappen fjernes fra alle transaksjoner som har den, i alle perioder. Selve transaksjonene beholdes."
   }
 }

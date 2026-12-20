@@ -111,3 +111,16 @@ export function toggleLabel(labels: readonly string[], label: string): string[] 
     ? labels.filter((l) => !sameLabel(l, label))
     : [...labels, label];
 }
+
+/** The spelling a rename of `from` to `raw` writes: normalized, reusing a known label's
+ *  spelling unless it's a case-only edit of `from` itself. "" means invalid. */
+export function renameTarget(from: string, raw: string, known: readonly string[]): string {
+  const label = normalizeLabel(raw);
+  if (!label || sameLabel(from, label)) return label;
+  return canonical(label, known);
+}
+
+/** Replaces `from` with `to` in place; merges into `to` when the list already has it. */
+export function replaceLabel(labels: readonly string[], from: string, to: string): string[] {
+  return cleanLabels(labels.map((l) => (sameLabel(l, from) ? to : l)));
+}

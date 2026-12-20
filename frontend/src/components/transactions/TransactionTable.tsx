@@ -12,6 +12,8 @@ import {
   batchSetCustomDate,
   batchSetExcludeFromCalculations,
   batchUpdateLabels,
+  deleteLabelEverywhere,
+  renameLabelEverywhere,
   setCategoryId,
 } from "../../lib/data";
 import { amountClass, effectiveDate, fmtAmount, fmtDate } from "../../lib/format";
@@ -19,6 +21,7 @@ import {
   countLabels,
   type LabelMatch,
   matchesLabels,
+  replaceLabel,
   sameLabel,
   toggleLabel,
 } from "../../lib/labels";
@@ -112,6 +115,20 @@ export default function TransactionTable({
   function updateLabelFilter(next: string[]) {
     setLabelFilter(next);
     setPage(0);
+  }
+
+  async function handleRenameLabel(from: string, to: string) {
+    const target = await renameLabelEverywhere(from, to);
+    if (!target) return;
+    setLabelFilter((prev) => replaceLabel(prev, from, target));
+    onMutated?.();
+  }
+
+  async function handleDeleteLabel(label: string) {
+    await deleteLabelEverywhere(label);
+    setLabelFilter((prev) => prev.filter((l) => !sameLabel(l, label)));
+    setPage(0);
+    onMutated?.();
   }
 
   // From a row badge: only ever narrows towards that label, never removes it.
@@ -236,6 +253,8 @@ export default function TransactionTable({
                   active={labelFilter}
                   onToggle={(label) => updateLabelFilter(toggleLabel(labelFilter, label))}
                   onClear={() => updateLabelFilter([])}
+                  onRename={editable ? (from, to) => void handleRenameLabel(from, to) : undefined}
+                  onDelete={editable ? (label) => void handleDeleteLabel(label) : undefined}
                 />
               )}
               {editable && (

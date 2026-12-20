@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { APP_NAME } from "../constants";
-import { applyLabelChanges } from "./labels";
+import { applyLabelChanges, collectLabels, hasLabel, renameTarget, replaceLabel } from "./labels";
 import { applySyncedSettings } from "./settings";
 import { normalizeForMatch, type Account, type SyncCursor, type Transaction } from "./types";
 import { validateImportData } from "./validate";
@@ -211,6 +211,35 @@ export const batchUpdateLabels = (transactionIds: string[], add: string[], remov
     const labels = applyLabelChanges(t.labels ?? [], add, remove);
     return { ...t, labels: labels.length ? labels : undefined };
   });
+
+/** Renames a label on every transaction that has it (merging into an existing label of
+ *  that name). Returns the spelling written, or "" when the new name is blank. */
+export async function renameLabelEverywhere(from: string, to: string): Promise<string> {
+  const d = await db();
+  const tx = d.transaction("transactions", "readwrite");
+  const all = await tx.store.getAll();
+  const target = renameTarget(from, to, collectLabels(all));
+  if (target) {
+    for (const t of all) {
+      if (hasLabel(t, from))
+        await tx.store.put({ ...t, labels: replaceLabel(t.labels!, from, target) });
+    }
+  }
+  await tx.done;
+  return target;
+}
+
+/** Removes a label from every transaction that has it. */
+export async function deleteLabelEverywhere(label: string): Promise<void> {
+  const d = await db();
+  const tx = d.transaction("transactions", "readwrite");
+  for (const t of await tx.store.getAll()) {
+    if (!hasLabel(t, label)) continue;
+    const labels = applyLabelChanges(t.labels!, [], [label]);
+    await tx.store.put({ ...t, labels: labels.length ? labels : undefined });
+  }
+  await tx.done;
+}
 
 export const deleteTransaction = (transactionId: string) => removeTransactions([transactionId]);
 export const batchDeleteTransactions = (transactionIds: string[]) =>

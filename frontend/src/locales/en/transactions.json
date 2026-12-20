@@ -101,6 +101,10 @@
     "matchHint": {
       "any": "Show transactions with at least one of the labels",
       "all": "Show only transactions with every label"
-    }
+    },
+    "rename": "Rename “{{label}}”",
+    "delete": "Delete “{{label}}”",
+    "deleteTitle": "Delete the label “{{label}}”?",
+    "deleteBody": "The label is removed from every transaction that has it, in all periods. The transactions themselves are kept."
   }
 }

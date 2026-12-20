@@ -9,6 +9,8 @@ import {
   toggleLabel,
   normalizeLabel,
   renameLabel,
+  renameTarget,
+  replaceLabel,
   sameLabel,
   LABEL_MAX_LENGTH,
   withoutLabel,
@@ -153,5 +155,26 @@ describe("toggleLabel", () => {
   it("adds a missing label and removes a present one case-insensitively", () => {
     expect(toggleLabel(["Ferie"], "Hytta")).toEqual(["Ferie", "Hytta"]);
     expect(toggleLabel(["Ferie", "Hytta"], "ferie")).toEqual(["Hytta"]);
+  });
+});
+
+describe("renameTarget", () => {
+  it("normalizes and reuses a known spelling", () => {
+    expect(renameTarget("Ferie", "  hytta ", ["Hytta"])).toBe("Hytta");
+  });
+  it("keeps a case-only edit as typed", () => {
+    expect(renameTarget("ferie", "Ferie", ["ferie"])).toBe("Ferie");
+  });
+  it("is empty for a blank name", () => {
+    expect(renameTarget("Ferie", "  ", [])).toBe("");
+  });
+});
+
+describe("replaceLabel", () => {
+  it("renames in place", () => {
+    expect(replaceLabel(["A", "ferie", "B"], "Ferie", "Tur")).toEqual(["A", "Tur", "B"]);
+  });
+  it("merges into the target when it is already there", () => {
+    expect(replaceLabel(["Hytta", "Ferie"], "ferie", "Hytta")).toEqual(["Hytta"]);
   });
 });
