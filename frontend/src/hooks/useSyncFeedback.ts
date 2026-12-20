@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { useSnackbar } from "../components/ui/Snackbar";
 import { triggerAutosave } from "../lib/backup";
 import type { Account } from "../lib/data";
@@ -28,7 +28,9 @@ export function useSyncFeedback({ onSynced, accountUid }: Options) {
   const { showSnackbar } = useSnackbar();
   const { success: syncSuccess, flash } = useSuccessFlash();
   const onSyncedRef = useRef(onSynced);
-  onSyncedRef.current = onSynced;
+  useLayoutEffect(() => {
+    onSyncedRef.current = onSynced;
+  });
 
   useEffect(() => {
     if (syncProgress) showSnackbar(syncProgress, "info", null);

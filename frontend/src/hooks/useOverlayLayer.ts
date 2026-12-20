@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 // Shared across all mounted BottomSheet/Modal instances so stacked overlays
 // nest correctly: body scroll is locked once (ref-counted, not per-instance
@@ -9,13 +9,13 @@ let prevBodyOverflow = "";
 let prevBodyPaddingRight = "";
 
 export function useOverlayLayer(onEscape: () => void) {
-  const idRef = useRef<symbol | null>(null);
-  if (idRef.current === null) idRef.current = Symbol();
   const onEscapeRef = useRef(onEscape);
-  onEscapeRef.current = onEscape;
+  useLayoutEffect(() => {
+    onEscapeRef.current = onEscape;
+  });
 
   useEffect(() => {
-    const id = idRef.current!;
+    const id = Symbol();
     stack.push(id);
     if (lockCount === 0) {
       prevBodyOverflow = document.body.style.overflow;
