@@ -9,16 +9,18 @@ import {
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MAIN_CATEGORY_MAP, SUB_CATEGORY_MAP } from "../../lib/categories";
 import { getCategoryIcon } from "../../lib/categoryIcons";
-import type { Transaction } from "../../lib/data";
+import { getAllTransactions, type Transaction } from "../../lib/data";
 import { effectiveDate, fmtDate } from "../../lib/format";
+import { collectLabels, sameLabel, withLabel } from "../../lib/labels";
 import BottomSheet from "../ui/BottomSheet";
 import Button from "../ui/Button";
 import ModalActions from "../ui/ModalActions";
 import CategoryPicker from "./CategoryPicker";
+import { AddLabelButton, LabelInput, LabelPill } from "./LabelEditor";
 
 // A field is present here only when the user actually changed it. The `value`
 // wrapper distinguishes "cleared to undefined" from "left untouched".
@@ -27,6 +29,7 @@ export interface BulkEditChanges {
   customDate?: { value: string };
   excludeFromCalculations?: { value: boolean };
   comment?: { value: string | undefined };
+  labels?: { add: string[]; remove: string[] };
 }
 
 interface BulkEditSheetProps {
@@ -89,10 +92,52 @@ export default function BulkEditSheet({
   );
   const [commentDirty, setCommentDirty] = useState(false);
 
+  const [knownLabels, setKnownLabels] = useState<string[]>([]);
+  useEffect(() => {
+    void getAllTransactions().then((all) => setKnownLabels(collectLabels(all)));
+  }, []);
+  const [labelAdds, setLabelAdds] = useState<string[]>([]);
+  const [labelRemoves, setLabelRemoves] = useState<string[]>([]);
+  const [addingLabel, setAddingLabel] = useState(false);
+  const labelsDirty = labelAdds.length > 0 || labelRemoves.length > 0;
+
+  // How many of the selected transactions carry each label, before any draft changes.
+  const labelCounts = useMemo(
+    () =>
+      collectLabels(transactions).map((label) => ({
+        label,
+        count: transactions.filter((tx) => tx.labels?.some((l) => sameLabel(l, label))).length,
+      })),
+    [transactions],
+  );
+  const originalCount = (label: string) =>
+    labelCounts.find((c) => sameLabel(c.label, label))?.count ?? 0;
+  const shownLabels = [
+    ...labelCounts.map((c) => c.label),
+    ...labelAdds.filter((a) => !labelCounts.some((c) => sameLabel(c.label, a))),
+  ]
+    .filter((label) => !labelRemoves.some((r) => sameLabel(r, label)))
+    .map((label) => ({
+      label,
+      count: labelAdds.some((a) => sameLabel(a, label)) ? count : originalCount(label),
+    }));
+
+  function addLabel(raw: string) {
+    const [label] = withLabel([], raw, knownLabels);
+    if (!label) return;
+    setLabelRemoves((r) => r.filter((x) => !sameLabel(x, label)));
+    if (originalCount(label) < count) setLabelAdds((a) => withLabel(a, label));
+  }
+
+  function removeLabel(label: string) {
+    setLabelAdds((a) => a.filter((x) => !sameLabel(x, label)));
+    if (originalCount(label) > 0) setLabelRemoves((r) => withLabel(r, label));
+  }
+
   const [pickerOpen, setPickerOpen] = useState(false);
   const dateInputRef = useRef<HTMLInputElement>(null);
 
-  const anyDirty = categoryDirty || dateDirty || excludeDirty || commentDirty;
+  const anyDirty = categoryDirty || dateDirty || excludeDirty || commentDirty || labelsDirty;
   const variesLabel = `(${t("transactions:bulk.varies")})`;
 
   function handleSave() {
@@ -102,6 +147,7 @@ export default function BulkEditSheet({
     if (excludeDirty && excludeDraft != null)
       changes.excludeFromCalculations = { value: excludeDraft };
     if (commentDirty) changes.comment = { value: commentDraft.trim() || undefined };
+    if (labelsDirty) changes.labels = { add: labelAdds, remove: labelRemoves };
     onSave(changes);
   }
 
@@ -194,6 +240,41 @@ export default function BulkEditSheet({
             {excludeDraft === null && (
               <p className="text-xs text-muted italic mt-2">{variesLabel}</p>
             )}
+          </div>
+
+          {/* Labels */}
+          <div className="px-4 py-3.5">
+            <div className="flex items-center gap-1.5 mb-2">
+              <span className="text-muted text-xs">{t("transactions:bulk.labels")}</span>
+              {labelsDirty && <DirtyDot />}
+            </div>
+            <div className="flex flex-wrap items-center justify-start gap-1.5">
+              {shownLabels.map(({ label, count: n }) => (
+                <LabelPill
+                  key={label}
+                  label={label}
+                  partial={n < count ? { count: n, total: count } : undefined}
+                  onClick={n < count ? () => addLabel(label) : undefined}
+                  clickTitle={t("transactions:bulk.addLabelToAll")}
+                  onRemove={() => removeLabel(label)}
+                />
+              ))}
+              {addingLabel ? (
+                <LabelInput
+                  exclude={shownLabels.filter((l) => l.count === count).map((l) => l.label)}
+                  knownLabels={knownLabels}
+                  keepOpenOnEnter
+                  align="start"
+                  onSubmit={(value, keepOpen) => {
+                    addLabel(value);
+                    if (!keepOpen) setAddingLabel(false);
+                  }}
+                  onCancel={() => setAddingLabel(false)}
+                />
+              ) : (
+                <AddLabelButton onClick={() => setAddingLabel(true)} />
+              )}
+            </div>
           </div>
 
           {/* Comment */}

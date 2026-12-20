@@ -11,6 +11,7 @@ import {
   batchSetComment,
   batchSetCustomDate,
   batchSetExcludeFromCalculations,
+  batchUpdateLabels,
   setCategoryId,
 } from "../../lib/data";
 import { effectiveDate, fmtDate } from "../../lib/format";
@@ -138,6 +139,7 @@ export default function TransactionTable({
     if (changes.excludeFromCalculations)
       await batchSetExcludeFromCalculations(ids, changes.excludeFromCalculations.value);
     if (changes.comment) await batchSetComment(ids, changes.comment.value);
+    if (changes.labels) await batchUpdateLabels(ids, changes.labels.add, changes.labels.remove);
     exitSelectMode();
     onMutated?.();
   }

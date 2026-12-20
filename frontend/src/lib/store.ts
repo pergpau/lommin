@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { APP_NAME } from "../constants";
+import { applyLabelChanges } from "./labels";
 import { applySyncedSettings } from "./settings";
 import { normalizeForMatch, type Account, type SyncCursor, type Transaction } from "./types";
 import { validateImportData } from "./validate";
@@ -204,6 +205,12 @@ export const batchSetComment = (transactionIds: string[], comment: string | unde
 
 export const setLabels = (transactionId: string, labels: string[]) =>
   patchTransactions([transactionId], (t) => ({ ...t, labels: labels.length ? labels : undefined }));
+
+export const batchUpdateLabels = (transactionIds: string[], add: string[], remove: string[]) =>
+  patchTransactions(transactionIds, (t) => {
+    const labels = applyLabelChanges(t.labels ?? [], add, remove);
+    return { ...t, labels: labels.length ? labels : undefined };
+  });
 
 export const deleteTransaction = (transactionId: string) => removeTransactions([transactionId]);
 export const batchDeleteTransactions = (transactionIds: string[]) =>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyLabelChanges,
   cleanLabels,
   collectLabels,
   normalizeLabel,
@@ -97,5 +98,17 @@ describe("renameLabel", () => {
 describe("withoutLabel", () => {
   it("removes by index", () => {
     expect(withoutLabel(["A", "B", "C"], 1)).toEqual(["A", "C"]);
+  });
+});
+
+describe("applyLabelChanges", () => {
+  it("removes case-insensitively and adds without duplicates", () => {
+    expect(applyLabelChanges(["Ferie", "Hytta"], ["Bil", "hytta"], ["ferie"])).toEqual([
+      "Hytta",
+      "Bil",
+    ]);
+  });
+  it("returns an empty list when everything is removed", () => {
+    expect(applyLabelChanges(["A"], [], ["a"])).toEqual([]);
   });
 });

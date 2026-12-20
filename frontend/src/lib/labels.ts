@@ -64,3 +64,13 @@ export function renameLabel(
 export function withoutLabel(labels: readonly string[], index: number): string[] {
   return labels.filter((_, i) => i !== index);
 }
+
+/** Removes then adds labels (case-insensitively), for bulk edits across transactions. */
+export function applyLabelChanges(
+  labels: readonly string[],
+  add: readonly string[],
+  remove: readonly string[],
+): string[] {
+  const kept = labels.filter((l) => !remove.some((r) => sameLabel(r, l)));
+  return add.reduce<string[]>((acc, a) => withLabel(acc, a), kept);
+}
