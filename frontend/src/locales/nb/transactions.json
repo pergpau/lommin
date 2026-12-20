@@ -86,5 +86,21 @@
   },
   "status": {
     "pending": "Reservert"
+  },
+  "labelFilter": {
+    "button": "Filtrer på merkelapp",
+    "total": "Sum",
+    "filterBy": "Vis transaksjoner med «{{label}}»",
+    "clearAll": "Fjern alle filtre",
+    "remove": "Fjern «{{label}}» fra filteret",
+    "matchLabel": "Samsvar",
+    "match": {
+      "any": "Én av",
+      "all": "Alle"
+    },
+    "matchHint": {
+      "any": "Vis transaksjoner med minst én av merkelappene",
+      "all": "Vis bare transaksjoner med alle merkelappene"
+    }
   }
 }

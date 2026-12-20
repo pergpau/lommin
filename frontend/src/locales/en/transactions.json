@@ -86,5 +86,21 @@
   },
   "status": {
     "pending": "Pending"
+  },
+  "labelFilter": {
+    "button": "Filter by label",
+    "total": "Total",
+    "filterBy": "Show transactions labelled “{{label}}”",
+    "clearAll": "Clear all filters",
+    "remove": "Remove “{{label}}” from the filter",
+    "matchLabel": "Match",
+    "match": {
+      "any": "Any",
+      "all": "All"
+    },
+    "matchHint": {
+      "any": "Show transactions with at least one of the labels",
+      "all": "Show only transactions with every label"
+    }
   }
 }

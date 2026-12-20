@@ -3,6 +3,10 @@ import {
   applyLabelChanges,
   cleanLabels,
   collectLabels,
+  countLabels,
+  hasLabel,
+  matchesLabels,
+  toggleLabel,
   normalizeLabel,
   renameLabel,
   sameLabel,
@@ -110,5 +114,44 @@ describe("applyLabelChanges", () => {
   });
   it("returns an empty list when everything is removed", () => {
     expect(applyLabelChanges(["A"], [], ["a"])).toEqual([]);
+  });
+});
+
+describe("hasLabel", () => {
+  it("matches case-insensitively", () => {
+    expect(hasLabel(tx(["Ferie"]), "ferie")).toBe(true);
+    expect(hasLabel(tx(["Ferie"]), "Hytta")).toBe(false);
+    expect(hasLabel(tx(), "Ferie")).toBe(false);
+  });
+});
+
+describe("countLabels", () => {
+  it("counts transactions per label, sorted", () => {
+    expect(countLabels([tx(["Hytta", "Ferie"]), tx(["ferie"]), tx()])).toEqual([
+      { label: "Ferie", count: 2 },
+      { label: "Hytta", count: 1 },
+    ]);
+  });
+});
+
+describe("matchesLabels", () => {
+  const t = tx(["Ferie", "Italia"]);
+  it("lets everything through with no labels", () => {
+    expect(matchesLabels(tx(), [], "all")).toBe(true);
+  });
+  it("any: needs one of the labels", () => {
+    expect(matchesLabels(t, ["hytta", "italia"], "any")).toBe(true);
+    expect(matchesLabels(t, ["hytta"], "any")).toBe(false);
+  });
+  it("all: needs every label", () => {
+    expect(matchesLabels(t, ["ferie", "ITALIA"], "all")).toBe(true);
+    expect(matchesLabels(t, ["ferie", "hytta"], "all")).toBe(false);
+  });
+});
+
+describe("toggleLabel", () => {
+  it("adds a missing label and removes a present one case-insensitively", () => {
+    expect(toggleLabel(["Ferie"], "Hytta")).toEqual(["Ferie", "Hytta"]);
+    expect(toggleLabel(["Ferie", "Hytta"], "ferie")).toEqual(["Hytta"]);
   });
 });

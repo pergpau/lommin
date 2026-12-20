@@ -74,3 +74,40 @@ export function applyLabelChanges(
   const kept = labels.filter((l) => !remove.some((r) => sameLabel(r, l)));
   return add.reduce<string[]>((acc, a) => withLabel(acc, a), kept);
 }
+
+/** True when the transaction carries the label (case-insensitively). */
+export function hasLabel(tx: Pick<Transaction, "labels">, label: string): boolean {
+  return (tx.labels ?? []).some((l) => sameLabel(l, label));
+}
+
+/** Labels in use with how many transactions carry each, sorted like collectLabels. */
+export function countLabels(
+  transactions: readonly Transaction[],
+): { label: string; count: number }[] {
+  return collectLabels(transactions).map((label) => ({
+    label,
+    count: transactions.reduce((n, tx) => n + (hasLabel(tx, label) ? 1 : 0), 0),
+  }));
+}
+
+/** "any": the transaction has at least one of the labels; "all": it has every one. */
+export type LabelMatch = "any" | "all";
+
+/** Whether the transaction passes a label filter. An empty filter lets everything through. */
+export function matchesLabels(
+  tx: Pick<Transaction, "labels">,
+  labels: readonly string[],
+  mode: LabelMatch,
+): boolean {
+  if (labels.length === 0) return true;
+  return mode === "all"
+    ? labels.every((l) => hasLabel(tx, l))
+    : labels.some((l) => hasLabel(tx, l));
+}
+
+/** Adds the label if missing, removes it (case-insensitively) if present. */
+export function toggleLabel(labels: readonly string[], label: string): string[] {
+  return labels.some((l) => sameLabel(l, label))
+    ? labels.filter((l) => !sameLabel(l, label))
+    : [...labels, label];
+}

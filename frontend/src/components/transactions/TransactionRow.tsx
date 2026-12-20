@@ -19,6 +19,7 @@ type TransactionRowProps = {
   newSince?: number;
   onToggleSelect?: () => void;
   onLongPress?: () => void;
+  onLabelClick?: (label: string) => void;
 };
 
 const LONG_PRESS_MS = 500;
@@ -39,16 +40,35 @@ function RowBadge({ tone, children }: { tone: RowBadgeTone; children: React.Reac
 }
 
 // First label plus a "+N" count, so the description keeps most of the row.
-function LabelBadges({ labels }: { labels: string[] }) {
+// With onClick, the first label is a button that filters the list by it.
+function LabelBadges({ labels, onClick }: { labels: string[]; onClick?: (label: string) => void }) {
+  const { t } = useTranslation("transactions");
   const [first, ...rest] = labels;
+  const badgeClass = `inline-flex items-center gap-1 min-w-0 max-w-[8rem] ${ROW_BADGE} ${ROW_BADGE_TONE.neutral}`;
+  const content = (
+    <>
+      <FontAwesomeIcon icon={faTag} className="w-2 h-2 shrink-0" />
+      <span className="truncate">{first}</span>
+    </>
+  );
   return (
     <span className="flex items-center gap-1 min-w-0 shrink" title={labels.join(", ")}>
-      <span
-        className={`inline-flex items-center gap-1 min-w-0 max-w-[8rem] ${ROW_BADGE} ${ROW_BADGE_TONE.neutral}`}
-      >
-        <FontAwesomeIcon icon={faTag} className="w-2 h-2 shrink-0" />
-        <span className="truncate">{first}</span>
-      </span>
+      {onClick ? (
+        <button
+          className={`${badgeClass} hover:text-accent hover:border-accent/40 transition-colors`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onClick(first);
+          }}
+          // Keep Enter/Space from also opening the row's detail.
+          onKeyDown={(e) => e.stopPropagation()}
+          aria-label={t("labelFilter.filterBy", { label: first })}
+        >
+          {content}
+        </button>
+      ) : (
+        <span className={badgeClass}>{content}</span>
+      )}
       {rest.length > 0 && <RowBadge tone="neutral">+{rest.length}</RowBadge>}
     </span>
   );
@@ -64,6 +84,7 @@ export default function TransactionRow({
   newSince,
   onToggleSelect,
   onLongPress,
+  onLabelClick,
 }: TransactionRowProps) {
   const { t } = useTranslation(["transactions", "common"]);
   const subCat = tx.categoryId != null ? SUB_CATEGORY_MAP[tx.categoryId] : undefined;
@@ -156,7 +177,9 @@ export default function TransactionRow({
           </span>
           {sharePct != null && <RowBadge tone="warning">{sharePct}%</RowBadge>}
           {tx.excludeFromCalculations && <RowBadge tone="yellow">Ekskludert</RowBadge>}
-          {tx.labels && tx.labels.length > 0 && <LabelBadges labels={tx.labels} />}
+          {tx.labels && tx.labels.length > 0 && (
+            <LabelBadges labels={tx.labels} onClick={selectMode ? undefined : onLabelClick} />
+          )}
         </div>
         {subCat && mainCat ? (
           <div
