@@ -89,7 +89,6 @@
   },
   "labelFilter": {
     "button": "Filter by label",
-    "total": "Total",
     "filterBy": "Show transactions labelled “{{label}}”",
     "clearAll": "Clear all filters",
     "remove": "Remove “{{label}}” from the filter",

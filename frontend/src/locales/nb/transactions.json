@@ -89,7 +89,6 @@
   },
   "labelFilter": {
     "button": "Filtrer på merkelapp",
-    "total": "Sum",
     "filterBy": "Vis transaksjoner med «{{label}}»",
     "clearAll": "Fjern alle filtre",
     "remove": "Fjern «{{label}}» fra filteret",

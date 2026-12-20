@@ -13,6 +13,8 @@ import { accountLabel } from "../lib/format";
 import { buildView, periodLabel } from "../lib/transactionView";
 import { useAccounts } from "../hooks/useAccounts";
 import { useAppMode } from "../hooks/useAppMode";
+import { useLabelFilter } from "../hooks/useLabelFilter";
+import { countLabels } from "../lib/labels";
 import { useTransactions } from "../hooks/useTransactions";
 import { useSyncFeedback } from "../hooks/useSyncFeedback";
 import LoadingScreen from "../components/ui/LoadingScreen";
@@ -100,9 +102,18 @@ export default function AccountPage() {
 
   const account = accounts.find((a) => a.uid === uid) ?? null;
 
+  const labelFilter = useLabelFilter();
+  const { apply: applyLabelFilter } = labelFilter;
+  const labelCounts = useMemo(() => countLabels(all), [all]);
+  // Label-filtered: the chart and the transaction list.
   const txView = useMemo(
-    () => buildView({ accounts: account ? [account] : [], transactions: all, mode: "full" }),
-    [account, all],
+    () =>
+      buildView({
+        accounts: account ? [account] : [],
+        transactions: applyLabelFilter(all),
+        mode: "full",
+      }),
+    [account, all, applyLabelFilter],
   );
 
   const chartData = chartMode === "month" ? txView.monthly : txView.yearly;
@@ -120,6 +131,7 @@ export default function AccountPage() {
     setPrevUid(uid);
     setSelectedMonth("");
     setChartMode("month");
+    labelFilter.update(() => []);
   }
 
   const isConnected = account ? account.sources.some((s) => s.type === "enableBanking") : false;
@@ -314,6 +326,7 @@ export default function AccountPage() {
         subtitle={selectedMonth ? periodLabel(selectedMonth) : undefined}
         onMutated={refresh}
         newTx={newTx}
+        labelFilter={{ filter: labelFilter, counts: labelCounts }}
       />
 
       {resyncModal && (

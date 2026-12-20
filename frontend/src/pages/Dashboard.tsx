@@ -23,6 +23,7 @@ import {
 import { DEMO_ONLY } from "../constants";
 import { useAccounts } from "../hooks/useAccounts";
 import { useAppMode } from "../hooks/useAppMode";
+import { useLabelFilter } from "../hooks/useLabelFilter";
 import { useSuccessFlash } from "../hooks/useSuccessFlash";
 import { useSwipe } from "../hooks/useSwipe";
 import { useSyncFeedback } from "../hooks/useSyncFeedback";
@@ -35,6 +36,7 @@ import {
   getEnableBankingSource,
 } from "../lib/data";
 import { detectDuplicatePairs, filterVisiblePairs } from "../lib/duplicates";
+import { countLabels } from "../lib/labels";
 import { getAllSettings, getDismissedPairs, hasSetting } from "../lib/settings";
 import { buildView, periodLabel } from "../lib/transactionView";
 
@@ -217,10 +219,21 @@ export default function Dashboard() {
     [setSearchParams],
   );
 
-  const txView = useMemo(
+  const labelFilter = useLabelFilter();
+  const { apply: applyLabelFilter } = labelFilter;
+  // Unfiltered: the accounts tab, the header counts and the label menu's counts.
+  const baseView = useMemo(
     () => buildView({ accounts, transactions, mode: view }),
     [accounts, transactions, view],
   );
+  const labelCounts = useMemo(() => countLabels(baseView.transactions), [baseView]);
+  // Label-filtered: the chart, the category breakdown and the transaction list.
+  const txView = useMemo(() => {
+    const filtered = applyLabelFilter(transactions);
+    return filtered === transactions
+      ? baseView
+      : buildView({ accounts, transactions: filtered, mode: view });
+  }, [applyLabelFilter, baseView, accounts, transactions, view]);
 
   const chartData = chartMode === "month" ? txView.monthly : txView.yearly;
   const activeMonth =
@@ -270,7 +283,10 @@ export default function Dashboard() {
         <div>
           <h1 className="text-xl font-semibold">{t("title")}</h1>
           <p className="text-muted text-sm mt-0.5">
-            {t("subtitle", { count: txView.accounts.length, txCount: txView.transactions.length })}
+            {t("subtitle", {
+              count: baseView.accounts.length,
+              txCount: baseView.transactions.length,
+            })}
           </p>
         </div>
         {/* Desktop actions */}
@@ -400,8 +416,8 @@ export default function Dashboard() {
 
         {tab === "accounts" && (
           <AccountsTab
-            accounts={txView.accounts}
-            txByAccount={txView.byAccount}
+            accounts={baseView.accounts}
+            txByAccount={baseView.byAccount}
             syncingAccountUids={syncingAccountUids}
             failedAccounts={failedAccounts}
             sessionExpiredUids={sessionExpiredUids}
@@ -417,6 +433,7 @@ export default function Dashboard() {
             emptyMessage={t("noTransactionsThisMonth")}
             onMutated={refresh}
             newTx={newTx}
+            labelFilter={{ filter: labelFilter, counts: labelCounts }}
           />
         )}
       </div>

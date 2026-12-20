@@ -1,6 +1,6 @@
-import { faListCheck, faTag, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faListCheck } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PAGE_SIZE } from "../../constants";
 import { useSimilarSuggestions } from "../../hooks/useSimilarSuggestions";
@@ -16,21 +16,16 @@ import {
   renameLabelEverywhere,
   setCategoryId,
 } from "../../lib/data";
-import { amountClass, effectiveDate, fmtAmount, fmtDate } from "../../lib/format";
-import {
-  countLabels,
-  type LabelMatch,
-  matchesLabels,
-  replaceLabel,
-  sameLabel,
-  toggleLabel,
-} from "../../lib/labels";
+import { effectiveDate, fmtDate } from "../../lib/format";
+import { replaceLabel, sameLabel, toggleLabel } from "../../lib/labels";
+import type { LabelFilter } from "../../hooks/useLabelFilter";
 import EmptyState from "../ui/EmptyState";
 import DeleteConfirmModal from "../ui/DeleteConfirmModal";
 import SearchInput from "../ui/SearchInput";
 import BulkActionBar from "./BulkActionBar";
 import BulkEditSheet, { type BulkEditChanges } from "./BulkEditSheet";
 import CategoryPicker from "./CategoryPicker";
+import LabelFilterBar from "./LabelFilterBar";
 import LabelFilterMenu from "./LabelFilterMenu";
 import { SimilarSuggestions } from "./SimilarTransactionsModal";
 import TransactionDetail from "./TransactionDetail";
@@ -46,6 +41,9 @@ type TransactionTableProps = {
   // and this is called after every write.
   onMutated?: () => void;
   newTx?: NewTransactions;
+  // The page's label filter. When set, the header gets the label menu and row labels
+  // add to the filter. `transactions` must already be filtered by it.
+  labelFilter?: { filter: LabelFilter; counts: { label: string; count: number }[] };
 };
 
 export default function TransactionTable({
@@ -55,14 +53,12 @@ export default function TransactionTable({
   emptyMessage,
   onMutated,
   newTx,
+  labelFilter,
 }: TransactionTableProps) {
   const { t } = useTranslation("transactions");
   const [page, setPage] = useState(0);
   const [prevTransactions, setPrevTransactions] = useState(transactions);
   const [search, setSearch] = useState("");
-  // Kept across period changes, so stepping through months stays on one label.
-  const [labelFilter, setLabelFilter] = useState<string[]>([]);
-  const [labelMatch, setLabelMatch] = useState<LabelMatch>("any");
   const [pickerFor, setPickerFor] = useState<Transaction | null>(null);
   const [detailForId, setDetailForId] = useState<string | null>(null);
   const { suggestions, checkForSimilar, applySuggestions, closeSuggestions } =
@@ -86,14 +82,8 @@ export default function TransactionTable({
     });
   }
 
-  const labelCounts = useMemo(() => countLabels(transactions), [transactions]);
-  const hasLabelMenu = labelCounts.length > 0 || labelFilter.length > 0;
-  const labelled =
-    labelFilter.length > 0
-      ? transactions.filter((tx) => matchesLabels(tx, labelFilter, labelMatch))
-      : transactions;
   const filtered = search
-    ? labelled.filter((tx) => {
+    ? transactions.filter((tx) => {
         const q = search.toLowerCase();
         return (
           (tx.description ?? "").toLowerCase().includes(q) ||
@@ -102,38 +92,28 @@ export default function TransactionTable({
           (tx.labels ?? []).some((l) => l.toLowerCase().includes(q))
         );
       })
-    : labelled;
-  // Same rule as the stats: excluded transactions don't count towards the total.
-  const labelTotal =
-    labelFilter.length > 0
-      ? filtered.reduce(
-          (sum, tx) => sum + (tx.excludeFromCalculations ? 0 : (tx.viewAmount ?? tx.amount)),
-          0,
-        )
-      : 0;
+    : transactions;
 
-  function updateLabelFilter(next: string[]) {
-    setLabelFilter(next);
-    setPage(0);
-  }
+  const labels = labelFilter?.filter;
+  const hasLabelMenu =
+    !!labelFilter && (labelFilter.counts.length > 0 || labelFilter.filter.active.length > 0);
 
   async function handleRenameLabel(from: string, to: string) {
     const target = await renameLabelEverywhere(from, to);
     if (!target) return;
-    setLabelFilter((prev) => replaceLabel(prev, from, target));
+    labels?.update((prev) => replaceLabel(prev, from, target));
     onMutated?.();
   }
 
   async function handleDeleteLabel(label: string) {
     await deleteLabelEverywhere(label);
-    setLabelFilter((prev) => prev.filter((l) => !sameLabel(l, label)));
-    setPage(0);
+    labels?.update((prev) => prev.filter((l) => !sameLabel(l, label)));
     onMutated?.();
   }
 
   // From a row badge: only ever narrows towards that label, never removes it.
   function addLabelFilter(label: string) {
-    if (!labelFilter.some((l) => sameLabel(l, label))) updateLabelFilter([...labelFilter, label]);
+    labels?.update((prev) => (prev.some((l) => sameLabel(l, label)) ? prev : [...prev, label]));
   }
 
   const totalPages = Math.ceil(filtered.length / pageSize);
@@ -205,7 +185,8 @@ export default function TransactionTable({
     onMutated?.();
   }
 
-  if (transactions.length === 0) {
+  // With a label filter on, keep the frame so the filter stays visible and removable.
+  if (transactions.length === 0 && !labels?.active.length) {
     return <EmptyState message={emptyMessage ?? t("table.empty")} />;
   }
 
@@ -247,12 +228,14 @@ export default function TransactionTable({
             <div
               className={`items-center gap-1 shrink-0 ${hasLabelMenu ? "flex" : "hidden sm:flex"}`}
             >
-              {hasLabelMenu && (
+              {hasLabelMenu && labelFilter && (
                 <LabelFilterMenu
-                  labels={labelCounts}
-                  active={labelFilter}
-                  onToggle={(label) => updateLabelFilter(toggleLabel(labelFilter, label))}
-                  onClear={() => updateLabelFilter([])}
+                  labels={labelFilter.counts}
+                  active={labelFilter.filter.active}
+                  onToggle={(label) =>
+                    labelFilter.filter.update((prev) => toggleLabel(prev, label))
+                  }
+                  onClear={() => labelFilter.filter.update(() => [])}
                   onRename={editable ? (from, to) => void handleRenameLabel(from, to) : undefined}
                   onDelete={editable ? (label) => void handleDeleteLabel(label) : undefined}
                 />
@@ -276,60 +259,7 @@ export default function TransactionTable({
             </div>
           )}
         </div>
-        {labelFilter.length > 0 && (
-          <div className="px-4 py-2 border-b border-border flex items-center gap-3 bg-surface-2/50">
-            <div className="flex-1 min-w-0 flex flex-wrap items-center gap-1.5">
-              {labelFilter.map((label) => (
-                <span
-                  key={label}
-                  className="inline-flex items-center gap-1.5 min-w-0 max-w-full pl-2 pr-1 py-0.5 rounded-full text-xs font-medium bg-accent/10 text-accent border border-accent/30"
-                >
-                  <FontAwesomeIcon icon={faTag} className="w-2.5 h-2.5 shrink-0" />
-                  <span className="truncate">{label}</span>
-                  <button
-                    className="w-4 h-4 shrink-0 flex items-center justify-center rounded-full hover:bg-accent/20 transition-colors"
-                    onClick={() => updateLabelFilter(toggleLabel(labelFilter, label))}
-                    aria-label={t("labelFilter.remove", { label })}
-                    title={t("labelFilter.remove", { label })}
-                  >
-                    <FontAwesomeIcon icon={faXmark} className="w-2.5 h-2.5" />
-                  </button>
-                </span>
-              ))}
-              {labelFilter.length > 1 && (
-                <div
-                  className="flex rounded-full overflow-hidden border border-border text-[11px] font-medium"
-                  role="group"
-                  aria-label={t("labelFilter.matchLabel")}
-                >
-                  {(["any", "all"] as const).map((m) => (
-                    <button
-                      key={m}
-                      className={`px-2 py-0.5 transition-colors ${labelMatch === m ? "bg-accent text-white" : "text-muted hover:text-text"}`}
-                      onClick={() => {
-                        setLabelMatch(m);
-                        setPage(0);
-                      }}
-                      aria-pressed={labelMatch === m}
-                      title={t("labelFilter.matchHint." + m)}
-                    >
-                      {t("labelFilter.match." + m)}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <span className="shrink-0 self-start mt-0.5 text-xs text-muted">
-              {t("labelFilter.total")}{" "}
-              <span
-                className={`mono font-medium tabular-nums ${amountClass({ amount: labelTotal })}`}
-              >
-                {labelTotal >= 0 ? "+" : ""}
-                {fmtAmount(labelTotal)}
-              </span>
-            </span>
-          </div>
-        )}
+        {labels && <LabelFilterBar filter={labels} />}
         <div className="divide-y divide-border">
           {pageItems.length === 0 ? (
             <EmptyState message={t("table.empty")} bare />
@@ -345,7 +275,7 @@ export default function TransactionTable({
                 selected={selectedIds.has(tx.id)}
                 newSince={newTx?.ids.has(tx.id) ? newTx.at : undefined}
                 onToggleSelect={() => toggleSelect(tx.id)}
-                onLabelClick={addLabelFilter}
+                onLabelClick={labels ? addLabelFilter : undefined}
                 onLongPress={editable ? () => enterSelectMode(tx.id) : undefined}
               />
             ))

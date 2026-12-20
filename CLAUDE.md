@@ -90,6 +90,7 @@ The app is a React 19 SPA with React Router v7, Tailwind CSS, and no state manag
 - `useSyncFeedback({ onSynced, accountUid? })` — `useSyncState` plus the page plumbing: progress/result snackbars, success flash, reload + autosave after a sync; pages call `sync(accounts, { dateFrom?, onSuccess? })`
 - `useAppMode()` — `{ isDemo, hasKey, connectTarget, loading }`; use instead of calling `loadKey()`/`isDemoMode()` in pages
 - `useDriveSync()` — Drive restore-conflict flow: assesses local vs. remote state, prompts confirm/cancel, applies restore
+- `useLabelFilter()` — a page's label filter (selected labels + any/all); Dashboard and Account apply it before `buildView`, so chart, breakdown and list all follow it, and pass it to `TransactionTable` for the label menu
 - `useSimilarSuggestions()` — bulk-categorize suggestions built on `similarTransactions.ts`
 - `useSwipe(options)` — touch swipe-direction detection (used for swipe-to-navigate/dismiss)
 - `useDragScrollStrip()` — pointer-drag horizontal scrolling for strip/carousel UI
