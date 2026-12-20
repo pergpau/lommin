@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import {
@@ -11,40 +11,53 @@ import {
 } from "../lib/googleDrive";
 import { persistDriveToken, setDriveAccountEmail } from "../lib/settings";
 
+function readCallback() {
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  const state = params.get("state") ?? undefined;
+  const expiresIn = params.get("expires_in");
+  // A popup and a hidden frame share this tab's sessionStorage, so the state
+  // match — not the mere presence of a pending entry — is what identifies the
+  // full-page redirect this document is the landing for.
+  const pending = readPendingRedirectReauth();
+  return {
+    accessToken: params.get("access_token"),
+    error: params.get("error"),
+    state,
+    expiresIn: expiresIn ? Number(expiresIn) : 3600,
+    redirect: pending && state && pending.state === state ? pending : null,
+  };
+}
+
 export default function OAuthCallback() {
   const { t } = useTranslation("connect");
   const navigate = useNavigate();
-  const [status, setStatus] = useState<"pending" | "ok" | "error">("pending");
+  const [callback] = useState(readCallback);
+  // The full-page redirect navigates away as soon as it's done, so it shows
+  // nothing; a popup or frame reports its result until it closes.
+  const status = callback.redirect ? "pending" : callback.accessToken ? "ok" : "error";
+  // The token handoff must happen once, even when StrictMode re-runs the effect.
+  const handled = useRef(false);
 
   useEffect(() => {
-    const hash = window.location.hash.slice(1);
-    const params = new URLSearchParams(hash);
-    const accessToken = params.get("access_token");
-    const error = params.get("error");
-    const state = params.get("state") ?? undefined;
-    const expiresIn = params.get("expires_in");
+    const { accessToken, error, state, expiresIn, redirect } = callback;
 
-    // A popup and a hidden frame share this tab's sessionStorage, so the state
-    // match — not the mere presence of a pending entry — is what identifies the
-    // full-page redirect this document is the landing for.
-    const pending = readPendingRedirectReauth();
-    if (pending && state && pending.state === state) {
+    if (redirect) {
+      if (handled.current) return;
+      handled.current = true;
       clearPendingRedirectReauth();
       void (async () => {
         if (!accessToken) {
-          setStatus("error");
           // Refused at top level too, so the frame was never the whole story.
           // Back off hard and let the visible reconnect modal take over.
           blockRedirectReauth();
-          navigate(pending.returnTo, { replace: true });
+          navigate(redirect.returnTo, { replace: true });
           return;
         }
-        await persistDriveToken(accessToken, expiresIn ? Number(expiresIn) : 3600);
+        await persistDriveToken(accessToken, expiresIn);
         const email = await fetchAccountEmail(accessToken);
         if (email) await setDriveAccountEmail(email);
         allowRedirectReauth();
-        setStatus("ok");
-        navigate(pending.returnTo, { replace: true });
+        navigate(redirect.returnTo, { replace: true });
         // After the route change, so the listener no longer sees itself as
         // running inside the OAuth callback and skips its own sync.
         setTimeout(() => window.dispatchEvent(new Event("lommin:drive-token-updated")), 0);
@@ -52,23 +65,20 @@ export default function OAuthCallback() {
       return;
     }
 
-    const channel = new BroadcastChannel(GOOGLE_OAUTH_CHANNEL);
-    if (accessToken) {
-      channel.postMessage({
-        access_token: accessToken,
-        expires_in: expiresIn ? Number(expiresIn) : 3600,
-        state,
-      });
-      setStatus("ok");
-    } else {
-      channel.postMessage({ error: error ?? "Ukjent feil", state });
-      setStatus("error");
+    if (!handled.current) {
+      handled.current = true;
+      const channel = new BroadcastChannel(GOOGLE_OAUTH_CHANNEL);
+      channel.postMessage(
+        accessToken
+          ? { access_token: accessToken, expires_in: expiresIn, state }
+          : { error: error ?? "Ukjent feil", state },
+      );
+      channel.close();
     }
-    channel.close();
 
     const timer = setTimeout(() => window.close(), 1500);
     return () => clearTimeout(timer);
-  }, [navigate]);
+  }, [callback, navigate]);
 
   return (
     <div className="flex-1 flex items-center justify-center p-8">
