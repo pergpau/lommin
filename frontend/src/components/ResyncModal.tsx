@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getLocale } from "../lib/i18n";
 import Button from "./ui/Button";
@@ -13,6 +14,8 @@ interface Props {
 
 export default function ResyncModal({ days, onDaysChange, onConfirm, onCancel }: Props) {
   const { t } = useTranslation("account");
+  const [today] = useState(() => new Date());
+  const fromDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() - days);
 
   return (
     <Modal onClose={onCancel} title={t("resync.title")}>
@@ -20,13 +23,7 @@ export default function ResyncModal({ days, onDaysChange, onConfirm, onCancel }:
       <div className="mb-5">
         <div className="flex justify-between text-xs text-muted mb-2">
           <span>{t("resync.daysLabel", { count: days })}</span>
-          <span className="mono">
-            {(() => {
-              const d = new Date();
-              d.setDate(d.getDate() - days);
-              return d.toLocaleDateString(getLocale());
-            })()}
-          </span>
+          <span className="mono">{fromDate.toLocaleDateString(getLocale())}</span>
         </div>
         <input
           type="range"
